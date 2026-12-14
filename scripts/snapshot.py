@@ -38,6 +38,14 @@ STATES = {  # thai -> bucket
     "จัดซื้อจัดจ้าง": "progress", "จัดทำนโยบาย": "progress",
     "เสร็จสิ้น": "done", "ส่งต่อ": "forwarded", "ไม่เกี่ยวข้อง": "rejected",
 }
+# the 50 official Bangkok districts (+ common misspellings)
+DISTRICTS = {d: d for d in """พระนคร ดุสิต หนองจอก บางรัก บางเขน บางกะปิ ปทุมวัน ป้อมปราบศัตรูพ่าย พระโขนง มีนบุรี
+ลาดกระบัง ยานนาวา สัมพันธวงศ์ พญาไท ธนบุรี บางกอกใหญ่ ห้วยขวาง คลองสาน ตลิ่งชัน บางกอกน้อย บางขุนเทียน
+ภาษีเจริญ หนองแขม ราษฎร์บูรณะ บางพลัด ดินแดง บึงกุ่ม สาทร บางซื่อ จตุจักร บางคอแหลม ประเวศ คลองเตย สวนหลวง
+จอมทอง ดอนเมือง ราชเทวี ลาดพร้าว วัฒนา บางแค หลักสี่ สายไหม คันนายาว สะพานสูง วังทองหลาง คลองสามวา บางนา
+ทวีวัฒนา ทุ่งครุ บางบอน""".split()}
+DISTRICTS["ยานาวา"] = "ยานนาวา"
+assert len(set(DISTRICTS.values())) == 50
 PHOTO_PREFIX = "https://storage.googleapis.com/traffy_public_bucket/attachment/"
 
 
@@ -73,7 +81,7 @@ def epoch_min(ts):
 
 def main():
     start = (datetime.now(timezone.utc) - timedelta(days=DAYS)).strftime("%Y-%m-%d")
-    rows, seen, offset = [], set(), 0
+    rows, seen, offset, full = [], set(), 0, {}
     total = None
     while True:
         d = get({"start": start, "limit": 1000, "offset": offset})
@@ -91,13 +99,14 @@ def main():
             if not (99.5 < lon < 101.5 and 13.0 < lat < 14.5):
                 continue
             desc = (t.get("description") or "").strip()
+            full[tid] = desc[:600]
             addr = t.get("address") or ""
-            m = re.search(r"เขต\s*([^\s]+)", addr)
+            m = re.search(r"เขต\s*([^\s,\u200b]+)", addr)
             rows.append([
                 tid, round(lon, 5), round(lat, 5),
                 epoch_min(t["timestamp"]), epoch_min(t.get("last_activity") or t["timestamp"]),
                 STATES.get(t.get("state"), "other"), t.get("state") or "",
-                classify(desc), m.group(1) if m else "",
+                classify(desc), DISTRICTS.get(m.group(1), "") if m else "",
                 desc[:160], short_photo(t.get("photo_url")), short_photo(t.get("after_photo")),
                 t.get("star") or 0, int(t.get("count_reopen") or 0), t.get("org") or "",
             ])
@@ -112,6 +121,7 @@ def main():
         "fields": ["id", "lon", "lat", "created", "updated", "bucket", "state", "cat",
                    "district", "desc", "photo", "after", "star", "reopen", "org"],
         "rows": rows,
+        "_full": full,  # consumed (and removed) by translate.py
     }
     os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
     tmp = OUT + ".tmp"

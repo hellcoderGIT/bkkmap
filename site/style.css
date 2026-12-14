@@ -94,3 +94,10 @@ footer{font-size:11px;color:var(--ink-2);line-height:1.5;border-top:1px solid va
   .card{width:260px}
   .card .photos{height:140px}
 }
+
+/* language switch */
+.hdr-r{display:flex;align-items:center;gap:6px}
+.seg.small{padding:2px}
+.seg.small button{padding:3px 9px;font-size:12px;flex:none}
+.live{background:#2a3b52;color:#9cc6f7;border-radius:4px;padding:0 5px;font-size:10.5px}
+.desc[lang=th]{font-size:13.5px}

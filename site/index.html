@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bangkok Fix Map · แผนที่ปัญหากรุงเทพฯ</title>
-<meta name="description" content="Every problem Bangkok residents reported through Traffy Fondue in the last 30 days, on one live interactive map.">
+<meta name="description" content="Every problem Bangkok residents reported through Traffy Fondue in the last 30 days, on one interactive map, in Thai and English. · แผนที่ปัญหาที่ชาวกรุงเทพฯ แจ้งผ่าน Traffy Fondue">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📍</text></svg>">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
@@ -12,60 +12,63 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="map" aria-label="Map of reported problems in Bangkok"></div>
+<div id="map" aria-label="Map"></div>
 
 <aside id="panel">
   <header>
     <div class="brand">
-      <h1>Bangkok Fix Map</h1>
-      <p class="th">แผนที่ปัญหากรุงเทพฯ</p>
+      <h1 data-i18n="title">Bangkok Fix Map</h1>
+      <p class="th" data-i18n="subtitle">แผนที่ปัญหากรุงเทพฯ</p>
     </div>
-    <button id="collapse" class="icon-btn" aria-label="Collapse panel" title="Collapse">▾</button>
+    <div class="hdr-r">
+      <div class="seg small" id="lang" role="radiogroup" aria-label="Language / ภาษา">
+        <button data-l="th" lang="th">ไทย</button><button data-l="en" lang="en">EN</button>
+      </div>
+      <button id="collapse" class="icon-btn" aria-label="Collapse panel" title="Collapse">▾</button>
+    </div>
   </header>
-  <p class="lede">What Bangkok residents reported via <a href="https://www.traffy.in.th/" target="_blank" rel="noopener">Traffy Fondue</a>, and whether it got fixed.</p>
+  <p class="lede" data-i18n="lede"></p>
 
   <section class="kpis" aria-label="Summary">
-    <div class="kpi"><span class="v" id="k-total">–</span><span class="l">reports</span></div>
-    <div class="kpi"><span class="v" id="k-done">–</span><span class="l">fixed</span></div>
-    <div class="kpi"><span class="v" id="k-median">–</span><span class="l">median time to fix</span></div>
+    <div class="kpi"><span class="v" id="k-total">–</span><span class="l" data-i18n="reports"></span></div>
+    <div class="kpi"><span class="v" id="k-done">–</span><span class="l" data-i18n="fixed"></span></div>
+    <div class="kpi"><span class="v" id="k-median">–</span><span class="l" data-i18n="median"></span></div>
   </section>
 
   <section class="ctl">
     <div class="seg" id="range" role="radiogroup" aria-label="Time range">
-      <button data-d="1">24 h</button><button data-d="7">7 days</button><button data-d="30" class="on">30 days</button>
+      <button data-d="1" data-i18n="r1"></button><button data-d="7" data-i18n="r7"></button><button data-d="30" class="on" data-i18n="r30"></button>
     </div>
   </section>
 
   <section class="ctl">
-    <h2>Status</h2>
+    <h2 data-i18n="status"></h2>
     <div class="status" id="status"></div>
   </section>
 
   <section class="ctl">
-    <h2>What <span class="hint">tap to filter · double-tap to solo</span></h2>
+    <h2><span data-i18n="what"></span> <span class="hint" data-i18n="hint"></span></h2>
     <div class="chips" id="cats"></div>
   </section>
 
   <section class="ctl row">
-    <select id="district" aria-label="District"><option value="">All 50 districts · ทุกเขต</option></select>
-    <input id="q" type="search" placeholder="Search text / ticket id" aria-label="Search">
+    <select id="district" aria-label="District / เขต"></select>
+    <input id="q" type="search" data-i18n-ph="search" aria-label="Search">
   </section>
 
   <section class="ctl">
-    <h2>Reports per day</h2>
-    <div id="hist" class="hist" role="img" aria-label="Reports per day"></div>
+    <h2 id="hist-title"></h2>
+    <div id="hist" class="hist" role="img"></div>
   </section>
 
   <footer>
-    <span id="updated">Loading…</span><br>
-    Data: <a href="https://publicapi.traffy.in.th/share/teamchadchart/search" target="_blank" rel="noopener">Traffy Fondue open API</a> (NECTEC / BMA).
-    Map © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a>.
-    Categories are guessed from the text.
+    <span id="updated"></span><br>
+    <span data-i18n="footer"></span>
   </footer>
 </aside>
 
 <div id="tip" role="tooltip"></div>
-<div id="loading"><div class="spin"></div>Loading reports…</div>
+<div id="loading"><div class="spin"></div><span id="loading-txt"></span></div>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="app.js"></script>

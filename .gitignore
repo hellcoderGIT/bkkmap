@@ -1,2 +1,5 @@
 site/data/
 shots/
+cache/
+work/
+__pycache__/
