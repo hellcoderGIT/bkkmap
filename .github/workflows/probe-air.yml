@@ -1,0 +1,10 @@
+name: probe air4thai (temporary)
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          curl -k -s -m 60 -o live.json -w "live %{http_code} %{size_download}\n" https://air4thai.pcd.go.th/services/getNewAQI_JSON.php || true
+          curl -k -s -m 60 -w "\nhist %{http_code}\n" "https://air4thai.com/forweb/getHistoryData.php?stationID=05t&param=PM25&type=hr&sdate=2026-12-13&edate=2026-12-13&stime=00&etime=02" | tail -c 300 || true
