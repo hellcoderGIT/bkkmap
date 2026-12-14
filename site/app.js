@@ -108,6 +108,8 @@
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false }), "top-right");
   const mapReady = new Promise((r) => map.once("load", r));
+  // Liberty references a few POI icons its sprite doesn't have: fill with an empty image (silences console warnings)
+  map.on("styleimagemissing", (e) => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
   const hooks = { lang: [], style: [], data: [] };
   window.FixMap = {
     map, hooks, esc: (x) => esc(x), dur: (x) => dur(x),
