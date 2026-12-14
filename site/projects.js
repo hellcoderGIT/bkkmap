@@ -193,6 +193,7 @@
   function select(id, zoom) {
     if (FM.mode !== "projects") FM.setMode("projects");
     active = id;
+    window.track("open_project", { project: id });
     computeNear(id);
     drawer(id); renderSection();
     if (zoom) fit(id);

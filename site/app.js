@@ -136,7 +136,7 @@
   map.on("style.load", () => { baseLabels = null; if (META) { setMapLanguage(); addLayers(); render(); hooks.style.forEach((f) => f()); } });
   document.documentElement.dataset.theme = THEME;
   $("#theme").addEventListener("click", () => {
-    THEME = THEME === "dark" ? "light" : "dark"; localStorage.setItem("theme", THEME);
+    THEME = THEME === "dark" ? "light" : "dark"; localStorage.setItem("theme", THEME); window.track("theme", { theme: THEME });
     document.documentElement.dataset.theme = THEME;
     themeButton();
     if (META) { buildStatusColors(); }
@@ -180,6 +180,7 @@
     }
     applyStaticText();
     hooks.mode.forEach((f) => f(m));
+    if (!initial) window.track("mode_switch", { mode: m });
   }
   document.body.dataset.mode = MODE;
   $("#mode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && b.dataset.m !== MODE) setMode(b.dataset.m); });
@@ -197,7 +198,7 @@
   $("#loading-txt").textContent = L().loading;
   $("#lang").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.dataset.l === LANG) return;
-    LANG = b.dataset.l; localStorage.setItem("lang", LANG);
+    LANG = b.dataset.l; localStorage.setItem("lang", LANG); window.track("language", { lang: LANG });
     applyStaticText();
     if (META) { labelControls(); render(); setMapLanguage(); updatedLine(); }
     hooks.lang.forEach((f) => f());
@@ -439,6 +440,7 @@
   function wantEnglish(t) { return t._showOrig == null ? LANG === "en" : !t._showOrig; }
   function ensureTranslation(t) {
     if (!wantEnglish(t) || TR.has(t.id) || t._trFail) return;
+    window.track("translate_report");
     translate(t).catch(() => { t._trFail = true; }).finally(() => {
       if (popup && popup.isOpen() && popupTicket === t) { popup.setHTML(card(t)); fitPopup(); }
     });
@@ -451,6 +453,7 @@
   function openTicket(t) {
     if (!t) return;
     history.replaceState(null, "", "#" + t.id);
+    window.track("open_report", { category: t.cat, status: t.bucket, district: DIST[t.district] || "" });
     if (popup) popup.remove();
     popupTicket = t;
     popup = new maplibregl.Popup({ maxWidth: "none", offset: 10, focusAfterOpen: false })
