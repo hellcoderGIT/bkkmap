@@ -1,5 +1,7 @@
-site/data/
+site/data/tickets.json
 shots/
 cache/
 work/
 __pycache__/
+research/ebkk-waterways.geojson
+research/canals.osm.json

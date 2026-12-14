@@ -117,7 +117,7 @@
     reports: () => ALL, catName: (k) => catName(k), CATS, STATUS,
     setReportsDimmed(on) {
       if (!map.getLayer("pts")) return;
-      map.setPaintProperty("pts", "circle-opacity", on ? 0.25 : ["match", ["get", "b"], "done", THEME === "light" ? 0.7 : 0.55, 0.92]);
+      map.setPaintProperty("pts", "circle-opacity", on ? 0.14 : ["match", ["get", "b"], "done", THEME === "light" ? 0.7 : 0.55, 0.92]);
       map.setLayoutProperty("glow", "visibility", on ? "none" : "visible");
     },
   };

@@ -19,3 +19,16 @@ The site is bilingual (ไทย / English) and has a light and a dark map.
 Reports are translated on demand: when a report is opened in English, the
 visitor's browser asks Google Translate's free endpoint for that one text, so
 there is no server, key, or shared quota.
+
+## Project overlays
+
+`site/projects.js` draws curated projects from `site/data/projects/<id>.json`
+(summary, facts, timeline and sources in TH + EN, plus GeoJSON with `status`
+= done / building / planned / unknown and `tier` = core / related).
+
+**East Bangkok canal walls** (`east-flood`): research notes with every source
+are in `research/flood-project.md`. The geometry is OSM canal centrelines cut
+between the landmarks named in BMA tenders
+(`scripts/build_flood_geometry.py`, then `scripts/build_flood_project.py`).
+BMA publishes no maps or bank information, so the lines show the extent along
+the canal, not the exact wall.
