@@ -50,7 +50,9 @@
   };
   const I18N = {
     en: {
-      title: "Bangkok Fix Map", subtitle: "แผนที่ปัญหากรุงเทพฯ", m_fix: "🛠 Fix map", m_proj: "🏗 Projects",
+      title: "Bangkok Fix Map", subtitle: "แผนที่ปัญหากรุงเทพฯ", m_fix: "🛠 Fix map", m_proj: "🏗 Projects", m_air: "🌫 Air",
+      title_a: "Bangkok Air", subtitle_a: "ฝุ่น PM2.5 กรุงเทพฯ",
+      lede_a: "Fine dust (PM2.5) right now from official monitoring stations, and 15 years of history: when the haze season comes and goes, and whether it is getting worse.",
       title_p: "Bangkok Projects", subtitle_p: "โครงการก่อสร้าง กทม.",
       lede_p: "Big public construction projects: what is being built, where, for how much, and how far along it is. Compiled from public sources; tap a project.",
       lede: 'What Bangkok residents reported via <a href="https://www.traffy.in.th/" target="_blank" rel="noopener">Traffy Fondue</a>, and whether it got fixed.',
@@ -68,7 +70,9 @@
       min: "min", h: "h", days: "days",
     },
     th: {
-      title: "แผนที่ปัญหากรุงเทพฯ", subtitle: "Bangkok Fix Map", m_fix: "🛠 แจ้งปัญหา", m_proj: "🏗 โครงการ",
+      title: "แผนที่ปัญหากรุงเทพฯ", subtitle: "Bangkok Fix Map", m_fix: "🛠 แจ้งปัญหา", m_proj: "🏗 โครงการ", m_air: "🌫 ฝุ่น",
+      title_a: "ฝุ่น PM2.5 กรุงเทพฯ", subtitle_a: "Bangkok Air",
+      lede_a: "ค่าฝุ่น PM2.5 ล่าสุดจากสถานีตรวจวัดของทางการ และข้อมูลย้อนหลัง 15 ปี: ฤดูฝุ่นมาและไปเมื่อไร และแย่ลงหรือไม่",
       title_p: "โครงการ กทม.", subtitle_p: "Bangkok Projects",
       lede_p: "โครงการก่อสร้างสาธารณะขนาดใหญ่ สร้างอะไร ที่ไหน งบเท่าไร และคืบหน้าแค่ไหน รวบรวมจากแหล่งข้อมูลสาธารณะ แตะที่โครงการเพื่อดูรายละเอียด",
       lede: 'ปัญหาที่ชาวกรุงเทพฯ แจ้งผ่าน <a href="https://www.traffy.in.th/" target="_blank" rel="noopener">Traffy Fondue</a> และสถานะการแก้ไข',
@@ -115,8 +119,8 @@
   // Liberty references a few POI icons its sprite doesn't have: fill with an empty image (silences console warnings)
   map.on("styleimagemissing", (e) => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
   const hooks = { lang: [], style: [], data: [], mode: [] };
-  // two modes: "fix" (citizen reports) and "projects" (construction projects)
-  let MODE = /[?&](mode=projects|project=)/.test(location.search) ? "projects" : "fix";
+  // modes: "fix" (citizen reports), "projects" (construction projects), "air" (PM2.5)
+  let MODE = /[?&]mode=air/.test(location.search) ? "air" : /[?&](mode=projects|project=)/.test(location.search) ? "projects" : "fix";
   window.FixMap = {
     map, hooks, esc: (x) => esc(x), dur: (x) => dur(x),
     get lang() { return LANG; }, get theme() { return THEME; },
@@ -175,7 +179,8 @@
     if (popup && m !== "fix") popup.remove();
     if (!initial) {
       const q = new URLSearchParams(location.search);
-      if (m === "projects") q.set("mode", "projects"); else { q.delete("mode"); q.delete("project"); }
+      if (m !== "fix") q.set("mode", m); else q.delete("mode");
+      if (m !== "projects") q.delete("project");
       history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
     }
     applyStaticText();
@@ -188,11 +193,11 @@
   // ---------- static text ----------
   function applyStaticText() {
     document.documentElement.lang = LANG;
-    const P = MODE === "projects";
-    document.querySelectorAll("[data-i18n]").forEach((el) => (el.innerHTML = (P && L()[el.dataset.i18n + "_p"]) || L()[el.dataset.i18n]));
+    const sfx = { projects: "_p", air: "_a" }[MODE] || "", k = (key) => (sfx && L()[key + sfx]) || L()[key];
+    document.querySelectorAll("[data-i18n]").forEach((el) => (el.innerHTML = k(el.dataset.i18n)));
     document.querySelectorAll("[data-i18n-ph]").forEach((el) => (el.placeholder = L()[el.dataset.i18nPh]));
     document.querySelectorAll("#lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === LANG));
-    document.title = `${L()[P ? "title_p" : "title"]} · ${L()[P ? "subtitle_p" : "subtitle"]}`;
+    document.title = `${k("title")} · ${k("subtitle")}`;
   }
   applyStaticText();
   $("#loading-txt").textContent = L().loading;

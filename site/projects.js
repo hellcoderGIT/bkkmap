@@ -78,6 +78,7 @@
   }
   function renderSection() {
     const sec = document.getElementById("projects"); if (!sec) return;
+    if (FM.mode === "air") { sec.innerHTML = ""; return; }
     if (FM.mode === "fix") {
       const n = Object.keys(data).length;
       sec.innerHTML = `<button class="proj-card teaser" data-open="1"><span class="proj-ico">🏗️</span>

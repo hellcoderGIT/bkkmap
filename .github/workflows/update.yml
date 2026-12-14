@@ -6,7 +6,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write   # nightly air-quality archive is committed back
   pages: write
   id-token: write
 concurrency:
@@ -22,10 +22,21 @@ jobs:
         with: { python-version: "3.12" }
       - name: Snapshot Traffy Fondue (last 30 days)
         run: python3 scripts/snapshot.py site/data/tickets.json
+      - name: Air quality (Air4Thai) -> extend archive + site data
+        continue-on-error: true
+        run: python3 scripts/air_nightly.py
+      - name: Commit the growing air archive (scheduled runs only)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: |
+          git config user.name "bkkmap-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/air/archive.json
+          git diff --cached --quiet || (git commit -m "Nightly air-quality archive update" && git push)
       - name: Cache-bust JS/CSS (browsers otherwise keep old files ~10 min)
         run: |
           v="${GITHUB_SHA::7}"
-          sed -i -E "s#(src=\"(app|projects|analytics)\.js)\"#\1?v=$v\"#g; s#(href=\"style\.css)\"#\1?v=$v\"#" site/index.html
+          sed -i -E "s#(src=\"(app|projects|air|analytics)\.js)\"#\1?v=$v\"#g; s#(href=\"style\.css)\"#\1?v=$v\"#" site/index.html
           grep -E "\?v=" site/index.html
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

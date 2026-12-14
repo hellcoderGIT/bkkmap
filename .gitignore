@@ -5,3 +5,4 @@ work/
 __pycache__/
 research/ebkk-waterways.geojson
 research/canals.osm.json
+site/data/air/
