@@ -28,10 +28,6 @@ def pt(lon, lat, kind, name_en, name_th, det_en, det_th, src):
             "properties": {"kind": kind, "tier": "core", "name_en": name_en, "name_th": name_th,
                            "detail_en": det_en, "detail_th": det_th, "source": S[src]}}
 feats = [
- seg("SS", "building", "related", "Khlong Saen Saep: wall + walkway + bike path", "คลองแสนแสบ: เขื่อน + ทางเดิน + ทางจักรยาน",
-     "Saen Saep · walkway + bike path", "แสนแสบ · ทางเดิน + ทางจักรยาน",
-     "The only canal here where a cycle path is confirmed: about 62.6 km of wall with a 2 m walk/bike path built (counting both banks), about 15 km more under construction (Dec 2025), completion targeted for 2029. Line shows the ~47.5 km Bangkok section.",
-     "คลองเดียวในบริเวณนี้ที่ยืนยันว่ามีทางจักรยาน: สร้างเขื่อนพร้อมทางเดิน-ทางจักรยานกว้าง 2 ม. แล้วประมาณ 62.6 กม. (นับสองฝั่ง) กำลังก่อสร้างอีกราว 15 กม. (ธ.ค. 2568) คาดแล้วเสร็จปี 2572 เส้นนี้แสดงช่วงในกรุงเทพฯ ราว 47.5 กม.", "saensaep"),
  seg("P0", "unknown", "core", "Chao Phraya → Old Railway Rd: older walls, gaps", "แม่น้ำเจ้าพระยา → ถ.ทางรถไฟสายเก่า: เขื่อนเดิม มีช่วงฟันหลอ",
      "Older walls · gaps", "เขื่อนเดิม · ฟันหลอ",
      "Older walls with gaps. A 1 km 'gap-tooth' fix at Wat Saphan (THB 50 M) is in the FY2026 plan but marked unfunded; in April 2026 leaks here flooded 8 houses at Ko Klang Phra Khanong community.",
@@ -105,8 +101,8 @@ doc = {
   {"date": "Apr 2027", "en": "Planned end of the On Nut 19 → Khlong Hua Mak contract", "th": "กำหนดสิ้นสุดสัญญา อ่อนนุช 19 → คลองหัวหมาก"},
  ],
  "note": {
-  "en": "BMA has not published maps of these works. Lines follow the canal (OpenStreetMap) between the landmarks named in tenders, and do not say which bank(s) are built. A cycle path is only confirmed on Khlong Saen Saep; for Phra Khanong the sources say \"walkway\".",
-  "th": "กทม. ไม่ได้เผยแพร่แผนที่โครงการ เส้นบนแผนที่ลากตามแนวคลอง (OpenStreetMap) ระหว่างจุดอ้างอิงที่ระบุในเอกสารประกวดราคา และไม่ได้ระบุว่าสร้างฝั่งใด ทางจักรยานยืนยันได้เฉพาะคลองแสนแสบ สำหรับคลองพระโขนงแหล่งข้อมูลระบุเพียง \"ทางเดิน\"",
+  "en": "BMA has not published maps of these works. Lines follow the canal (OpenStreetMap) between the landmarks named in tenders, and do not say which bank(s) are built. For Phra Khanong the sources say \"walkway\"; a bike path is only confirmed on Khlong Saen Saep (see that project).",
+  "th": "กทม. ไม่ได้เผยแพร่แผนที่โครงการ เส้นบนแผนที่ลากตามแนวคลอง (OpenStreetMap) ระหว่างจุดอ้างอิงที่ระบุในเอกสารประกวดราคา และไม่ได้ระบุว่าสร้างฝั่งใด สำหรับคลองพระโขนงแหล่งข้อมูลระบุเพียง \"ทางเดิน\" ทางจักรยานยืนยันได้เฉพาะคลองแสนแสบ (ดูโครงการแสนแสบ)",
  },
  "nearMeters": 500, "nearCats": ["flood", "drain"],
  "sources": [
@@ -121,8 +117,7 @@ doc = {
   {"title": "PR Bangkok, 27 Apr 2026: leaks at Ko Klang Phra Khanong", "url": S["watsaphan"]},
   {"title": "ThaiPR / BMA, May 2026: Bueng Nong Bon tunnel extension", "url": S["tunnel"]},
   {"title": "MGR Online 2021: Phra Khanong pumping station", "url": S["ps"]},
-  {"title": "Daily News, 22 Dec 2025: Saen Saep walkway + bike path", "url": S["saensaep"]},
-  {"title": "Canal geometry © OpenStreetMap contributors (ODbL)", "url": "https://www.openstreetmap.org/copyright"},
+   {"title": "Canal geometry © OpenStreetMap contributors (ODbL)", "url": "https://www.openstreetmap.org/copyright"},
  ],
  "features": {"type": "FeatureCollection", "features": feats},
 }
