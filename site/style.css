@@ -157,3 +157,9 @@ footer{font-size:11px;color:var(--ink-2);line-height:1.5;border-top:1px solid va
 @media (max-width:640px){
   #proj-panel{top:8px;left:8px;right:8px;width:auto;max-height:36%}
 }
+
+/* mode switch */
+.seg.mode{margin:12px 0 2px}
+.seg.mode button{font-size:13.5px;padding:7px 0;font-weight:600}
+body[data-mode=projects] .fix-only{display:none!important}
+body[data-mode=fix] .proj-only{display:none!important}

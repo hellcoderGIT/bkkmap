@@ -28,42 +28,45 @@
       <button id="collapse" class="icon-btn" aria-label="Collapse panel" title="Collapse">▾</button>
     </div>
   </header>
+  <div class="seg mode" id="mode" role="tablist" aria-label="Mode">
+    <button data-m="fix" data-i18n="m_fix"></button><button data-m="projects" data-i18n="m_proj"></button>
+  </div>
   <p class="lede" data-i18n="lede"></p>
 
-  <section class="kpis" aria-label="Summary">
+  <section class="kpis fix-only" aria-label="Summary">
     <div class="kpi"><span class="v" id="k-total">–</span><span class="l" data-i18n="reports"></span></div>
     <div class="kpi"><span class="v" id="k-done">–</span><span class="l" data-i18n="fixed"></span></div>
     <div class="kpi"><span class="v" id="k-median">–</span><span class="l" data-i18n="median"></span></div>
   </section>
 
-  <section class="ctl">
+  <section class="ctl fix-only">
     <div class="seg" id="range" role="radiogroup" aria-label="Time range">
       <button data-d="1" data-i18n="r1"></button><button data-d="7" data-i18n="r7"></button><button data-d="30" class="on" data-i18n="r30"></button>
     </div>
   </section>
 
-  <section class="ctl">
+  <section class="ctl fix-only">
     <h2 data-i18n="status"></h2>
     <div class="status" id="status"></div>
   </section>
 
-  <section class="ctl">
+  <section class="ctl fix-only">
     <h2><span data-i18n="what"></span> <span class="hint" data-i18n="hint"></span></h2>
     <div class="chips" id="cats"></div>
   </section>
 
-  <section class="ctl row">
+  <section class="ctl row fix-only">
     <select id="district" aria-label="District / เขต"></select>
     <input id="q" type="search" data-i18n-ph="search" aria-label="Search">
   </section>
 
-  <section class="ctl">
+  <section class="ctl fix-only">
     <h2 id="hist-title"></h2>
     <div id="hist" class="hist" role="img"></div>
   </section>
 
   <footer>
-    <span id="updated"></span><br>
+    <span id="updated" class="fix-only"></span><br class="fix-only">
     <span data-i18n="footer"></span>
   </footer>
 </aside>

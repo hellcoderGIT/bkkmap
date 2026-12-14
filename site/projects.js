@@ -10,11 +10,11 @@
   const W = (core, rel) => ["case", REL, rel, core];
   const STATUS_DASH = { done: null, building: [2.2, 1.2], planned: [0.6, 1.4], unknown: [0.6, 1.4] };
   const T = {
-    en: { projects: "Projects", show: "Show on map", hide: "Hide", reports: "Show reports too", sources: "Sources",
+    en: { projects: "Projects", show: "Details", hide: "Close", teaser: (n) => `${n} construction project${n > 1 ? "s" : ""} on the map`, open: "Open Projects →", all: "All projects", reports: "Show reports too", sources: "Sources",
           done: "Completed", building: "Under construction", planned: "Planned / approved", unknown: "Status unclear",
           near: (n, k) => `${n} flooding & drain reports within ${k} m in the last 30 days`, legend: "Line style = status",
           related: "Related project (thinner)", close: "Close", len: "Length", budget: "Budget", zoom: "Zoom to project", asOf: "Information as of" },
-    th: { projects: "โครงการ", show: "แสดงบนแผนที่", hide: "ซ่อน", reports: "แสดงเรื่องร้องเรียนด้วย", sources: "แหล่งข้อมูล",
+    th: { projects: "โครงการ", show: "รายละเอียด", hide: "ปิด", teaser: (n) => `โครงการก่อสร้าง ${n} โครงการบนแผนที่`, open: "ดูโครงการ →", all: "ทุกโครงการ", reports: "แสดงเรื่องร้องเรียนด้วย", sources: "แหล่งข้อมูล",
           done: "แล้วเสร็จ", building: "กำลังก่อสร้าง", planned: "อยู่ในแผน / อนุมัติแล้ว", unknown: "ไม่ทราบสถานะ",
           near: (n, k) => `เรื่องน้ำท่วม/ท่อระบายน้ำ ${n} เรื่อง ในระยะ ${k} ม. ช่วง 30 วันที่ผ่านมา`, legend: "รูปแบบเส้น = สถานะ",
           related: "โครงการที่เกี่ยวข้อง (เส้นบาง)", close: "ปิด", len: "ความยาว", budget: "งบประมาณ", zoom: "ซูมไปที่โครงการ", asOf: "ข้อมูล ณ" },
@@ -32,7 +32,7 @@
       if (!Object.keys(data).length) return;
       buildSection();
       const h = location.search.match(/[?&]project=([\w-]+)/);
-      if (h && data[h[1]]) FM.hooks.data.push(() => activate(h[1], true));
+      FM.hooks.data.push(() => { if (h && data[h[1]]) select(h[1], true); });
     });
 
   // ---------- panel section ----------
@@ -42,12 +42,20 @@
     document.querySelector("#range").parentElement.before(sec);   // right under the headline numbers
     renderSection();
     sec.addEventListener("click", (e) => {
+      if (e.target.closest("[data-open]")) { FM.setMode("projects"); return; }
       const b = e.target.closest("[data-proj]"); if (!b) return;
-      active === b.dataset.proj ? deactivate() : activate(b.dataset.proj, true);
+      active === b.dataset.proj ? deselect() : select(b.dataset.proj, true);
     });
   }
   function renderSection() {
     const sec = document.getElementById("projects"); if (!sec) return;
+    if (FM.mode === "fix") {
+      const n = Object.keys(data).length;
+      sec.innerHTML = `<button class="proj-card teaser" data-open="1"><span class="proj-ico">🏗️</span>
+        <span class="proj-txt"><b>${t().teaser(n)}</b><small>${Object.values(data).map((d) => esc(tx(d.title))).join(" · ")}</small></span>
+        <span class="proj-go">${t().open}</span></button>`;
+      return;
+    }
     sec.innerHTML = `<h2>${t().projects}</h2>` + Object.entries(data).map(([id, d]) =>
       `<button class="proj-card${active === id ? " on" : ""}" data-proj="${id}">
          <span class="proj-ico">${d.icon || "🏗️"}</span>
@@ -57,10 +65,14 @@
   }
 
   // ---------- map layers ----------
-  function addLayers(id) {
-    const d = data[id], C = COLORS[FM.theme];
+  function allFeatures() {
+    return { type: "FeatureCollection", features: Object.entries(data).flatMap(([pid, d]) =>
+      d.features.features.map((f) => ({ ...f, properties: { ...f.properties, pid } }))) };
+  }
+  function addLayers() {
+    const C = COLORS[FM.theme];
     if (map.getSource("proj")) return;
-    map.addSource("proj", { type: "geojson", data: d.features });
+    map.addSource("proj", { type: "geojson", data: allFeatures() });
     const before = map.getLayer("glow") ? "glow" : undefined;
     map.addLayer({ id: "proj-area", type: "fill", source: "proj", filter: ["==", ["geometry-type"], "Polygon"],
       paint: { "fill-color": C.area, "fill-opacity": 0.1 } }, before);
@@ -108,6 +120,7 @@
       const f = map.queryRenderedFeatures(e.point, { layers })[0]; if (!f) return;
       if (map.getLayer("pts") && map.queryRenderedFeatures(e.point, { layers: ["pts"] }).length && f.geometry.type !== "Point") return;
       if (pop) pop.remove();
+      if (f.properties.pid && f.properties.pid !== active) select(f.properties.pid, false);
       pop = new maplibregl.Popup({ maxWidth: "320px", offset: 8 }).setLngLat(e.lngLat).setHTML(featureCard(f.properties)).addTo(map);
       requestAnimationFrame(() => {   // keep the popup clear of the side panel and the info drawer
         const r = pop.getElement().getBoundingClientRect(), dr = document.getElementById("proj-panel");
@@ -157,29 +170,47 @@
       <button class="zoom" id="proj-zoom">${t().zoom}</button>
       <details><summary>${t().sources} (${(d.sources || []).length})</summary><ul class="src">${(d.sources || []).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}</ul></details>
       ${d.asOf ? `<p class="note">${t().asOf} ${esc(d.asOf)}</p>` : ""}`;
-    el.querySelector("#proj-close").onclick = deactivate;
+    el.querySelector("#proj-close").onclick = deselect;
     el.querySelector("#proj-zoom").onclick = () => fit(id);
-    el.querySelector("#proj-reports").onchange = (e) => { showReports = e.target.checked; FM.setReportsDimmed(!showReports); };
+    el.querySelector("#proj-reports").onchange = (e) => { showReports = e.target.checked; applyReports(); };
     el.classList.add("open");
   }
 
-  // ---------- activate ----------
-  function activate(id, zoom) {
-    if (active && active !== id) deactivate();
+  // ---------- selection / mode ----------
+  function applyReports() {
+    if (FM.mode !== "projects") return;
+    FM.setReportsDimmed(showReports); FM.setReportsVisible(showReports);
+  }
+  function enterProjects() {
+    addLayers(); bindEvents(); applyReports(); renderSection();
+    if (!active) fitAll();
+  }
+  function leaveProjects() {
+    removeLayers(); if (pop) pop.remove();
+    const el = document.getElementById("proj-panel"); if (el) el.classList.remove("open");
+    active = null; renderSection();
+  }
+  function select(id, zoom) {
+    if (FM.mode !== "projects") FM.setMode("projects");
     active = id;
-    addLayers(id); bindEvents();
-    FM.setReportsDimmed(!showReports);
     computeNear(id);
     drawer(id); renderSection();
     if (zoom) fit(id);
-    history.replaceState(null, "", `?project=${id}${location.hash}`);
+    const q = new URLSearchParams(location.search); q.set("mode", "projects"); q.set("project", id);
+    history.replaceState(null, "", `?${q}${location.hash}`);
   }
-  function deactivate() {
-    removeLayers(); if (pop) pop.remove();
-    FM.setReportsDimmed(false);
+  function deselect() {
+    if (pop) pop.remove();
     const el = document.getElementById("proj-panel"); if (el) el.classList.remove("open");
     active = null; renderSection();
-    history.replaceState(null, "", location.pathname + location.hash);
+    const q = new URLSearchParams(location.search); q.delete("project");
+    history.replaceState(null, "", `?${q}${location.hash}`);
+  }
+  function fitAll() {
+    const b = new maplibregl.LngLatBounds();
+    const walk = (c) => (typeof c[0] === "number" ? b.extend(c) : c.forEach(walk));
+    Object.values(data).forEach((d) => d.features.features.filter((f) => f.properties.tier !== "related").forEach((f) => walk(f.geometry.coordinates)));
+    if (!b.isEmpty()) map.fitBounds(b, { padding: innerWidth > 640 ? 80 : { top: 40, left: 16, right: 16, bottom: innerHeight * 0.45 }, maxZoom: 13 });
   }
   function fit(id) {
     const b = new maplibregl.LngLatBounds();
@@ -222,10 +253,12 @@
   }
 
   // ---------- hooks ----------
-  FM.hooks.style.push(() => { if (active) { removeLayers(); addLayers(active); FM.setReportsDimmed(!showReports); } });
+  FM.hooks.style.push(() => { if (FM.mode === "projects") { removeLayers(); addLayers(); applyReports(); } });
+  FM.hooks.mode.push((m) => (m === "projects" ? enterProjects() : leaveProjects()));
   FM.hooks.lang.push(() => {
     renderSection();
-    if (active) { drawer(active); if (map.getLayer("proj-label")) { map.setLayoutProperty("proj-label", "text-field", ["get", `label_${FM.lang}`]); map.setLayoutProperty("proj-pts-label", "text-field", ["get", `name_${FM.lang}`]); } }
+    if (active) drawer(active);
+    if (map.getLayer("proj-label")) { map.setLayoutProperty("proj-label", "text-field", ["get", `label_${FM.lang}`]); map.setLayoutProperty("proj-pts-label", "text-field", ["get", `name_${FM.lang}`]); }
   });
 
   // ---------- utils ----------

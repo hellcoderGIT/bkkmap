@@ -50,7 +50,9 @@
   };
   const I18N = {
     en: {
-      title: "Bangkok Fix Map", subtitle: "แผนที่ปัญหากรุงเทพฯ",
+      title: "Bangkok Fix Map", subtitle: "แผนที่ปัญหากรุงเทพฯ", m_fix: "🛠 Fix map", m_proj: "🏗 Projects",
+      title_p: "Bangkok Projects", subtitle_p: "โครงการก่อสร้าง กทม.",
+      lede_p: "Big public construction projects: what is being built, where, for how much, and how far along it is. Compiled from public sources; tap a project.",
       lede: 'What Bangkok residents reported via <a href="https://www.traffy.in.th/" target="_blank" rel="noopener">Traffy Fondue</a>, and whether it got fixed.',
       reports: "reports", fixed: "fixed", median: "median time to fix",
       r1: "24 h", r7: "7 days", r30: "30 days", status: "Status", what: "What", hint: "tap to filter · double-tap to solo",
@@ -66,7 +68,9 @@
       min: "min", h: "h", days: "days",
     },
     th: {
-      title: "แผนที่ปัญหากรุงเทพฯ", subtitle: "Bangkok Fix Map",
+      title: "แผนที่ปัญหากรุงเทพฯ", subtitle: "Bangkok Fix Map", m_fix: "🛠 แจ้งปัญหา", m_proj: "🏗 โครงการ",
+      title_p: "โครงการ กทม.", subtitle_p: "Bangkok Projects",
+      lede_p: "โครงการก่อสร้างสาธารณะขนาดใหญ่ สร้างอะไร ที่ไหน งบเท่าไร และคืบหน้าแค่ไหน รวบรวมจากแหล่งข้อมูลสาธารณะ แตะที่โครงการเพื่อดูรายละเอียด",
       lede: 'ปัญหาที่ชาวกรุงเทพฯ แจ้งผ่าน <a href="https://www.traffy.in.th/" target="_blank" rel="noopener">Traffy Fondue</a> และสถานะการแก้ไข',
       reports: "เรื่องที่แจ้ง", fixed: "แก้ไขแล้ว", median: "เวลาแก้ไข (มัธยฐาน)",
       r1: "24 ชม.", r7: "7 วัน", r30: "30 วัน", status: "สถานะ", what: "ประเภท", hint: "แตะเพื่อกรอง · แตะสองครั้งเพื่อดูเฉพาะ",
@@ -110,15 +114,22 @@
   const mapReady = new Promise((r) => map.once("load", r));
   // Liberty references a few POI icons its sprite doesn't have: fill with an empty image (silences console warnings)
   map.on("styleimagemissing", (e) => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
-  const hooks = { lang: [], style: [], data: [] };
+  const hooks = { lang: [], style: [], data: [], mode: [] };
+  // two modes: "fix" (citizen reports) and "projects" (construction projects)
+  let MODE = /[?&](mode=projects|project=)/.test(location.search) ? "projects" : "fix";
   window.FixMap = {
     map, hooks, esc: (x) => esc(x), dur: (x) => dur(x),
     get lang() { return LANG; }, get theme() { return THEME; },
     reports: () => ALL, catName: (k) => catName(k), CATS, STATUS,
+    get mode() { return MODE; },
+    setMode(m) { setMode(m); },
+    setReportsVisible(on) {
+      for (const l of ["pts", "glow"]) if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", on ? "visible" : "none");
+    },
     setReportsDimmed(on) {
       if (!map.getLayer("pts")) return;
       map.setPaintProperty("pts", "circle-opacity", on ? 0.14 : ["match", ["get", "b"], "done", THEME === "light" ? 0.7 : 0.55, 0.92]);
-      map.setLayoutProperty("glow", "visibility", on ? "none" : "visible");
+      map.setLayoutProperty("glow", "visibility", on || MODE !== "fix" ? "none" : "visible");
     },
   };
   // (re)apply our layers whenever the basemap style changes (theme switch)
@@ -154,13 +165,33 @@
     }
   }
 
+  // ---------- mode switch ----------
+  function setMode(m, initial) {
+    MODE = m;
+    document.body.dataset.mode = m;
+    document.querySelectorAll("#mode button").forEach((b) => b.classList.toggle("on", b.dataset.m === m));
+    if (map.getLayer("pts")) window.FixMap.setReportsVisible(m === "fix");
+    if (m === "fix") window.FixMap.setReportsDimmed(false);
+    if (popup && m !== "fix") popup.remove();
+    if (!initial) {
+      const q = new URLSearchParams(location.search);
+      if (m === "projects") q.set("mode", "projects"); else { q.delete("mode"); q.delete("project"); }
+      history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    }
+    applyStaticText();
+    hooks.mode.forEach((f) => f(m));
+  }
+  document.body.dataset.mode = MODE;
+  $("#mode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && b.dataset.m !== MODE) setMode(b.dataset.m); });
+
   // ---------- static text ----------
   function applyStaticText() {
     document.documentElement.lang = LANG;
-    document.querySelectorAll("[data-i18n]").forEach((el) => (el.innerHTML = L()[el.dataset.i18n]));
+    const P = MODE === "projects";
+    document.querySelectorAll("[data-i18n]").forEach((el) => (el.innerHTML = (P && L()[el.dataset.i18n + "_p"]) || L()[el.dataset.i18n]));
     document.querySelectorAll("[data-i18n-ph]").forEach((el) => (el.placeholder = L()[el.dataset.i18nPh]));
     document.querySelectorAll("#lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === LANG));
-    document.title = LANG === "th" ? "แผนที่ปัญหากรุงเทพฯ · Bangkok Fix Map" : "Bangkok Fix Map · แผนที่ปัญหากรุงเทพฯ";
+    document.title = `${L()[P ? "title_p" : "title"]} · ${L()[P ? "subtitle_p" : "subtitle"]}`;
   }
   applyStaticText();
   $("#loading-txt").textContent = L().loading;
@@ -193,6 +224,7 @@
       render();
       $("#loading").classList.add("gone");
       hooks.style.forEach((f) => f()); hooks.data.forEach((f) => f());
+      setMode(MODE, true);
       openFromHash();
     })
     .catch((e) => { $("#loading-txt").textContent = L().loadFail + e.message; });
