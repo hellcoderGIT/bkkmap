@@ -1,10 +1,11 @@
 /* Google Analytics 4 with Consent Mode v2 (Thai PDPA-friendly).
    Until the visitor accepts, GA only receives cookieless, anonymous pings.
-   Set GA_ID to the property's Measurement ID ("G-…"); empty = analytics off. */
+   Loads the site's Google tag container (GTM-M227HSSJ → GA4 property G-MRKCKFHZRC);
+   empty TAG_ID = analytics off. */
 (() => {
-  const GA_ID = "";
+  const TAG_ID = "GTM-M227HSSJ";
   window.track = () => {};
-  if (!GA_ID) return;
+  if (!TAG_ID) return;
 
   window.dataLayer = window.dataLayer || [];
   function gtag() { dataLayer.push(arguments); }
@@ -15,9 +16,8 @@
     analytics_storage: saved === "granted" ? "granted" : "denied",
   });
   gtag("js", new Date());
-  gtag("config", GA_ID, { anonymize_ip: true });
   const s = document.createElement("script");
-  s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+  s.async = true; s.src = "https://www.googletagmanager.com/gtm.js?id=" + TAG_ID;
   document.head.appendChild(s);
 
   // small helper for app events (mode switch, project opened, ...)
