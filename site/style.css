@@ -197,3 +197,9 @@ body[data-mode=fix] .proj-only{display:none!important}
 #proj-panel .crow.ref .cb i{opacity:.55}
 #proj-panel .crow .cv{font-variant-numeric:tabular-nums;color:var(--ink);font-size:11.5px;white-space:nowrap}
 #proj-panel .cnone{font-size:11.5px;color:var(--ink-2);margin:8px 0 4px}
+#proj-panel .extoggle{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:8px 0 2px;padding:7px 10px;border-radius:10px;background:var(--surface-2);font-size:12.5px;color:var(--ink);border:1px solid transparent}
+#proj-panel .extoggle .dot{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
+#proj-panel .extoggle b{margin-left:auto;font-weight:600;font-size:11.5px;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--ink-2)}
+#proj-panel .extoggle.on b{background:var(--c);color:#fff}
+#proj-panel .extoggle:not(.on) .dot{background:transparent;border:1.5px solid var(--c)}
+#proj-panel .extoggle:hover{border-color:var(--line)}

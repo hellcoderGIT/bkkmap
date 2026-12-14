@@ -161,16 +161,59 @@ for (mid, st, en, th, dev, wen, wth, lat, lon, approx, gfa, retail, inv, oy, oen
                                      "detail_en": "Site / building outline from OpenStreetMap. " + den,
                                      "detail_th": "แนวเขตพื้นที่/อาคารจาก OpenStreetMap " + dth, "source": src}})
 
+# ---- existing malls from OpenStreetMap (shop=mall / department_store with a named outline >= 8,000 m²)
+# input: cache/gmalls.geojson (osmium export of the Greater Bangkok extract, see README)
+from shapely.geometry import shape, mapping
+KX, KY = 111320 * 0.9716, 110574
+SAME = {  # OSM mall that IS one of the project malls above -> borrow its outline instead of listing it twice
+    "Phenix": "phenix", "1981 Soul & Sold": "soul-sold-1981", "Central Northville": "central-northville",
+    "Central world": "ref-centralworld", "MEGAbangna": "ref-mega", "ICONSIAM": "ref-iconsiam", "Siam Paragon": "ref-paragon",
+    "Parade": "one-bangkok", "Post 1928": "one-bangkok", "The Storeys": "one-bangkok", "Happitat": "happitat",
+    "Central Park Bangkok": "central-park",
+}
+status_of = {f["properties"]["mid"]: f["properties"] for f in feats if f["properties"]["kind"] == "mall"}
+has_foot = {f["properties"]["mid"] for f in feats if f["properties"]["kind"] == "footprint"}
+def ring(g):
+    g = g.simplify(0.00002)
+    return mapping(g)
+n_exist = 0
+for f in json.load(open("cache/gmalls.geojson"))["features"]:
+    p = f["properties"]; g = shape(f["geometry"])
+    if g.geom_type not in ("Polygon", "MultiPolygon") or not p.get("name") or p.get("shop") not in ("mall", "department_store"): continue
+    area = g.area * KX * KY
+    if area < 8000: continue
+    en = p.get("name:en") or p["name"]; th = p.get("name:th") or p["name"]
+    mid = SAME.get(en)
+    if mid:
+        q = status_of[mid]
+        if mid not in has_foot or mid == "one-bangkok":
+            feats.append({"type": "Feature", "geometry": ring(g), "properties": {"kind": "footprint", "mid": mid, "status": q["status"], "tier": "core",
+                          "name_en": q["name_en"], "name_th": q["name_th"], "detail_en": "Building outline from OpenStreetMap. " + q["detail_en"],
+                          "detail_th": "แนวอาคารจาก OpenStreetMap " + q["detail_th"], "source": q["source"]}})
+            has_foot.add(mid)
+        continue
+    n_exist += 1
+    det_en = f"Existing mall (OpenStreetMap). Building footprint about {round(area, -3):,.0f} m² of ground (not floor area)."
+    det_th = f"ห้างที่เปิดอยู่แล้ว (OpenStreetMap) พื้นที่ฐานอาคารราว {round(area, -3):,.0f} ตร.ม. (ไม่ใช่พื้นที่รวมทุกชั้น)"
+    base = {"kind": "existing", "status": "existing", "tier": "core", "name_en": en, "name_th": th, "detail_en": det_en, "detail_th": det_th,
+            "source": f"https://www.openstreetmap.org/{p['@type'] if '@type' in p else 'way'}/{p['@id']}" if "@id" in p else "https://www.openstreetmap.org/copyright"}
+    feats.append({"type": "Feature", "geometry": ring(g), "properties": base})
+    c = g.representative_point()
+    feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(c.x, 5), round(c.y, 5)]}, "properties": {**base, "foot_m2": round(area)}})
+print(n_exist, "existing malls from OSM")
+
 doc = {
  "id": "malls", "icon": "🛍️", "asOf": "14 Dec 2026",
  "title": {"en": "New shopping malls", "th": "ห้างสรรพสินค้าใหม่"},
  "tagline": {"en": "Size, money and opening dates, compared", "th": "เทียบขนาด เงินลงทุน และกำหนดเปิด"},
  "compare": True,
+ "existingCount": None,
  "statusLabels": {
    "done": {"en": "Opened 2024–26", "th": "เปิดแล้ว 2567–69"},
    "building": {"en": "Under construction", "th": "กำลังก่อสร้าง"},
    "planned": {"en": "Announced", "th": "ประกาศแล้ว"},
    "reference": {"en": "Existing landmark", "th": "ห้างเดิม (เทียบขนาด)"},
+   "existing": {"en": "Existing mall", "th": "ห้างที่เปิดอยู่แล้ว"},
  },
  "summary": {
   "en": "Bangkok's mall building has not slowed. About 600,000 m² of new retail space is under construction for 2026–2030, and much more is announced. The largest projects are The Mall Group's Bangkok Mall in Bang Na (over THB 50 bn, phase 1 now aimed at late 2028), Central Pattana's The Central on Phahon Yothin (Q1 2027) and Central Embassy 2 (2029). Most new projects are mixed-use, combining shops with offices, hotels, homes or arenas, and many sit on rail lines or replace older malls.\n\nAnalysts are divided. Krungsri Research expects average occupancy to fall to about 89% in 2026 and warns of oversupply outside the centre in 2027–28. Bang Na–Trat, already congested, gains several large centres at once. Opening dates often slip.",
@@ -218,6 +261,7 @@ doc = {
  ],
  "features": {"type": "FeatureCollection", "features": feats},
 }
+doc["existingCount"] = n_exist
 json.dump(doc, open("site/data/projects/malls.json", "w"), ensure_ascii=False, separators=(",", ":"))
 from collections import Counter
 print(Counter(f["properties"]["status"] for f in feats if f["properties"]["kind"] == "mall"),

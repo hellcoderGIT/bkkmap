@@ -15,30 +15,37 @@
   // features of the selected project stay strong, everything else fades
   const EMPH = (on, off) => (active ? ["case", ["==", ["get", "pid"], active], on, off] : on);
   // malls: colour = status (validated palette), circle area = floor area
-  const MALLC = { light: { done: "#0d9488", building: "#d97706", planned: "#7c3aed", reference: "#9ca3af" },
-                  dark:  { done: "#119c88", building: "#cf8a12", planned: "#9170ee", reference: "#8a8f98" } };
+  const MALLC = { light: { done: "#0d9488", building: "#d97706", planned: "#7c3aed", reference: "#9ca3af", existing: "#8f8f8f" },
+                  dark:  { done: "#119c88", building: "#cf8a12", planned: "#9170ee", reference: "#8a8f98", existing: "#8a8a8a" } };
+  const IS_EXIST = ["==", ["get", "kind"], "existing"];
   const IS_MALL = ["==", ["get", "kind"], "mall"];
   const mallColor = (th, other) => ["match", ["get", "status"], "done", MALLC[th].done, "building", MALLC[th].building,
-    "planned", MALLC[th].planned, "reference", MALLC[th].reference, other];
+    "planned", MALLC[th].planned, "reference", MALLC[th].reference, "existing", MALLC[th].existing, other];
   const SQ = ["sqrt", ["coalesce", ["get", "size"], 20000]];
   const mallR = (k = 0) => ["interpolate", ["linear"], ["zoom"], 9, ["+", k, ["max", 3, ["*", 0.009, SQ]]], 13, ["+", k, ["max", 6, ["*", 0.03, SQ]]], 16, ["+", k, ["max", 9, ["*", 0.07, SQ]]]];
   const MALL_R = mallR();
-  const cmp = { metric: "gfa_m2", filter: null, refs: true };
-  const mallFilter = () => cmp.filter ? ["all", IS_MALL, ["in", ["get", "status"], ["literal", [cmp.filter, "reference"]]]] : IS_MALL;
+  const cmp = { metric: "gfa_m2", filter: null, existing: localStorage.getItem("mallsExisting") !== "0" };
+  const mallFilter = () => {
+    const ok = [...(cmp.filter ? [cmp.filter] : ["done", "building", "planned"]), ...(cmp.existing ? ["reference"] : [])];
+    return ["all", IS_MALL, ["in", ["get", "status"], ["literal", ok]]];
+  };
+  const POLY = ["==", ["geometry-type"], "Polygon"];
+  const existOn = () => cmp.existing && active === "malls";
+  const areaFilter = () => (existOn() ? POLY : ["all", POLY, ["!", IS_EXIST]]);
   const T = {
     en: { projects: "Projects", show: "Details", hide: "Close", teaser: (n) => `${n} construction project${n > 1 ? "s" : ""} on the map`, open: "Open Projects →", all: "All projects", reports: "Show reports too", sources: "Sources",
           done: "Completed / open", building: "Under construction", planned: "Planned / approved", unknown: "Status unclear", shelved: "Shelved / halted",
           near: (n, k) => `${n} flooding & drain reports within ${k} m in the last 30 days`, legend: "Line style = status",
           related: "Related project (thinner)", close: "Close", len: "Length", budget: "Budget", zoom: "Zoom to project", asOf: "Information as of",
           invest: "Investment", gfa: "Floor area", retail: "Retail space", opens: "Opens", approx: "approx. location", compare: "Compare",
-          mGfa: "Floor area", mRetail: "Retail space", mInvest: "Investment", mOpen: "Opening", nofig: "No figure", refs: "Show landmarks (ICONSIAM, Paragon…) for scale",
+          mGfa: "Floor area", mRetail: "Retail space", mInvest: "Investment", mOpen: "Opening", nofig: "No figure", exist: (n) => `Existing malls (${n})`, shown: "Shown", hidden: "Hidden",
           cmpHint: "Tap a number to filter · tap a row to find it on the map", landmark: "landmark", m2: "m²" },
     th: { projects: "โครงการ", show: "รายละเอียด", hide: "ปิด", teaser: (n) => `โครงการก่อสร้าง ${n} โครงการบนแผนที่`, open: "ดูโครงการ →", all: "ทุกโครงการ", reports: "แสดงเรื่องร้องเรียนด้วย", sources: "แหล่งข้อมูล",
           done: "แล้วเสร็จ / เปิดใช้", building: "กำลังก่อสร้าง", planned: "อยู่ในแผน / อนุมัติแล้ว", unknown: "ไม่ทราบสถานะ", shelved: "ระงับ / ยกเลิก",
           near: (n, k) => `เรื่องน้ำท่วม/ท่อระบายน้ำ ${n} เรื่อง ในระยะ ${k} ม. ช่วง 30 วันที่ผ่านมา`, legend: "รูปแบบเส้น = สถานะ",
           related: "โครงการที่เกี่ยวข้อง (เส้นบาง)", close: "ปิด", len: "ความยาว", budget: "งบประมาณ", zoom: "ซูมไปที่โครงการ", asOf: "ข้อมูล ณ",
           invest: "มูลค่าลงทุน", gfa: "พื้นที่รวม", retail: "พื้นที่ค้าปลีก", opens: "กำหนดเปิด", approx: "ตำแหน่งโดยประมาณ", compare: "เปรียบเทียบ",
-          mGfa: "พื้นที่รวม", mRetail: "พื้นที่ค้าปลีก", mInvest: "มูลค่าลงทุน", mOpen: "กำหนดเปิด", nofig: "ไม่มีตัวเลข", refs: "แสดงห้างเดิม (ไอคอนสยาม พารากอน…) เพื่อเทียบขนาด",
+          mGfa: "พื้นที่รวม", mRetail: "พื้นที่ค้าปลีก", mInvest: "มูลค่าลงทุน", mOpen: "กำหนดเปิด", nofig: "ไม่มีตัวเลข", exist: (n) => `ห้างที่เปิดอยู่แล้ว (${n})`, shown: "แสดง", hidden: "ซ่อน",
           cmpHint: "แตะตัวเลขเพื่อกรอง · แตะแถวเพื่อดูบนแผนที่", landmark: "ห้างเดิม", m2: "ตร.ม." },
   };
   const t = () => T[FM.lang];
@@ -101,18 +108,19 @@
     map.setPaintProperty("proj-pts-label", "text-opacity", EMPH(1, 0));
     map.setPaintProperty("proj-mall", "circle-opacity", EMPH(["case", ["==", ["get", "status"], "reference"], 0.06, ["has", "size"], 0.45, 0.12], 0.08));
     map.setPaintProperty("proj-mall", "circle-stroke-opacity", EMPH(1, 0.25));
-    map.setPaintProperty("proj-area", "fill-opacity", EMPH(["case", ["==", ["get", "kind"], "footprint"], 0.3, 0.1], 0.05));
+    map.setPaintProperty("proj-area", "fill-opacity", EMPH(["match", ["get", "kind"], "footprint", 0.3, "existing", 0.22, 0.1], 0.05));
     map.setPaintProperty("proj-area-line", "line-opacity", EMPH(0.7, 0.15));
+    applyMallFilter();
   }
   function addLayers() {
     const C = COLORS[FM.theme];
     if (map.getSource("proj")) return;
     map.addSource("proj", { type: "geojson", data: allFeatures() });
     const before = map.getLayer("glow") ? "glow" : undefined;
-    map.addLayer({ id: "proj-area", type: "fill", source: "proj", filter: ["==", ["geometry-type"], "Polygon"],
-      paint: { "fill-color": mallColor(FM.theme, C.area), "fill-opacity": EMPH(["case", ["==", ["get", "kind"], "footprint"], 0.3, 0.1], 0.05) } }, before);
-    map.addLayer({ id: "proj-area-line", type: "line", source: "proj", filter: ["==", ["geometry-type"], "Polygon"],
-      paint: { "line-color": mallColor(FM.theme, C.area), "line-width": 1.5, "line-dasharray": [3, 2], "line-opacity": EMPH(0.7, 0.15) } }, before);
+    map.addLayer({ id: "proj-area", type: "fill", source: "proj", filter: areaFilter(),
+      paint: { "fill-color": mallColor(FM.theme, C.area), "fill-opacity": EMPH(["match", ["get", "kind"], "footprint", 0.3, "existing", 0.22, 0.1], 0.05) } }, before);
+    map.addLayer({ id: "proj-area-line", type: "line", source: "proj", filter: areaFilter(),
+      paint: { "line-color": mallColor(FM.theme, C.area), "line-width": ["case", IS_EXIST, 1.2, 1.5], "line-dasharray": [3, 2], "line-opacity": EMPH(0.7, 0.15) } }, before);
     map.addLayer({ id: "proj-casing", type: "line", source: "proj", filter: LINES,
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": C.casing, "line-width": ["interpolate", ["linear"], ["zoom"], 10, W(5, 3.5), 14, W(11, 7), 17, W(18, 11)], "line-opacity": EMPH(W(0.9, 0.6), 0.1) } }, before);
@@ -128,6 +136,14 @@
       layout: { "symbol-placement": "line", "text-field": ["get", `label_${FM.lang}`], "text-font": ["Noto Sans Bold"],
                 "text-size": 12.5, "symbol-spacing": 420, "text-max-angle": 30 },
       paint: { "text-color": ["case", ["in", ["get", "status"], ["literal", GREY]], C.unknown, ["has", "color"], C.text, C.line], "text-halo-color": C.casing, "text-halo-width": 2, "text-opacity": EMPH(W(1, 0.75), 0) } });
+    map.addLayer({ id: "proj-exist", type: "circle", source: "proj", filter: ["all", ["==", ["geometry-type"], "Point"], IS_EXIST],
+      layout: { visibility: existOn() ? "visible" : "none" },
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 13, 4, 16, 6], "circle-color": MALLC[FM.theme].existing,
+               "circle-stroke-color": C.casing, "circle-stroke-width": 1 } });
+    map.addLayer({ id: "proj-exist-label", type: "symbol", source: "proj", minzoom: 13.5, filter: ["all", ["==", ["geometry-type"], "Point"], IS_EXIST],
+      layout: { visibility: existOn() ? "visible" : "none", "text-field": ["get", `name_${FM.lang}`], "text-font": ["Noto Sans Regular"], "text-size": 11,
+                "text-variable-anchor": ["top", "bottom", "right", "left"], "text-radial-offset": 0.7, "text-max-width": 8 },
+      paint: { "text-color": FM.theme === "light" ? "#6b6b6b" : "#a0a0a0", "text-halo-color": C.casing, "text-halo-width": 1.5 } });
     map.addLayer({ id: "proj-mall", type: "circle", source: "proj", filter: mallFilter(),
       layout: { "circle-sort-key": ["-", 0, ["coalesce", ["get", "size"], 0]] },
       paint: { "circle-radius": MALL_R, "circle-color": mallColor(FM.theme, C.pt),
@@ -136,10 +152,10 @@
                "circle-stroke-opacity": EMPH(1, 0.25) } });
     map.addLayer({ id: "proj-mall-hl", type: "circle", source: "proj", filter: ["all", IS_MALL, ["==", ["get", "mid"], ""]],
       paint: { "circle-radius": mallR(4), "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": C.text, "circle-stroke-width": 3 } });
-    map.addLayer({ id: "proj-pts", type: "circle", source: "proj", filter: ["all", ["==", ["geometry-type"], "Point"], ["!", IS_MALL]],
+    map.addLayer({ id: "proj-pts", type: "circle", source: "proj", filter: ["all", ["==", ["geometry-type"], "Point"], ["!", IS_MALL], ["!", IS_EXIST]],
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 5, 15, 9], "circle-color": C.casing,
                "circle-stroke-color": C.pt, "circle-stroke-width": 3, "circle-opacity": EMPH(1, 0.3), "circle-stroke-opacity": EMPH(1, 0.3) } });
-    map.addLayer({ id: "proj-pts-label", type: "symbol", source: "proj", minzoom: 11.5, filter: ["all", ["==", ["geometry-type"], "Point"], ["any", ["!", IS_MALL], mallFilter()]],
+    map.addLayer({ id: "proj-pts-label", type: "symbol", source: "proj", minzoom: 11.5, filter: ["all", ["==", ["geometry-type"], "Point"], ["!", IS_EXIST], ["any", ["!", IS_MALL], mallFilter()]],
       layout: { "text-field": ["get", `name_${FM.lang}`], "text-font": ["Noto Sans Bold"], "text-size": 12,
                 "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true },
       paint: { "text-color": ["case", IS_MALL, C.text, C.pt], "text-halo-color": C.casing, "text-halo-width": 2, "text-opacity": EMPH(1, 0) } });
@@ -147,14 +163,16 @@
   function applyMallFilter() {
     if (!map.getLayer("proj-mall")) return;
     map.setFilter("proj-mall", mallFilter());
-    map.setFilter("proj-pts-label", ["all", ["==", ["geometry-type"], "Point"], ["any", ["!", IS_MALL], mallFilter()]]);
+    map.setFilter("proj-area", areaFilter()); map.setFilter("proj-area-line", areaFilter());
+    for (const l of ["proj-exist", "proj-exist-label"]) map.setLayoutProperty(l, "visibility", existOn() ? "visible" : "none");
+    map.setFilter("proj-pts-label", ["all", ["==", ["geometry-type"], "Point"], ["!", IS_EXIST], ["any", ["!", IS_MALL], mallFilter()]]);
   }
   function removeLayers() {
-    for (const l of ["proj-pts-label", "proj-pts", "proj-mall-hl", "proj-mall", "proj-label", ...Object.keys(STATUS_DASH).map((s) => `proj-line-${s}`), "proj-casing", "proj-area-line", "proj-area"])
+    for (const l of ["proj-pts-label", "proj-pts", "proj-mall-hl", "proj-mall", "proj-exist-label", "proj-exist", "proj-label", ...Object.keys(STATUS_DASH).map((s) => `proj-line-${s}`), "proj-casing", "proj-area-line", "proj-area"])
       if (map.getLayer(l)) map.removeLayer(l);
     if (map.getSource("proj")) map.removeSource("proj");
   }
-  const LINE_LAYERS = Object.keys(STATUS_DASH).map((s) => `proj-line-${s}`).concat("proj-casing", "proj-pts", "proj-mall", "proj-area");
+  const LINE_LAYERS = Object.keys(STATUS_DASH).map((s) => `proj-line-${s}`).concat("proj-casing", "proj-pts", "proj-mall", "proj-exist", "proj-area");
   let bound = false;
   function bindEvents() {
     if (bound) return; bound = true;
@@ -188,7 +206,7 @@
   function featureCard(p) {
     const rows = [];
     const sl = data[p.pid] && data[p.pid].statusLabels && data[p.pid].statusLabels[p.status];
-    if (p.status) rows.push(`<span class="badge">${p.kind === "mall" || p.kind === "footprint" ? `<i class="dot" style="background:${MALLC[FM.theme][p.status]}"></i>` : statusIcon(p.status)} ${sl ? esc(tx(sl)) : t()[p.status] || p.status}</span>`);
+    if (p.status) rows.push(`<span class="badge">${p.kind === "mall" || p.kind === "footprint" || p.kind === "existing" ? `<i class="dot" style="background:${MALLC[FM.theme][p.status]}"></i>` : statusIcon(p.status)} ${sl ? esc(tx(sl)) : t()[p.status] || p.status}</span>`);
     if (p.open_en) rows.push(`<span class="badge">${t().opens}: ${esc(prop(p, "open"))}</span>`);
     if (p.gfa_m2) rows.push(`<span class="badge">${t().gfa}: ${fmtM2(p.gfa_m2, true)}</span>`);
     if (p.retail_m2) rows.push(`<span class="badge">${t().retail}: ${fmtM2(p.retail_m2, true)}</span>`);
@@ -247,7 +265,7 @@
     const M = [["gfa_m2", tt.mGfa], ["retail_m2", tt.mRetail], ["invest_thb", tt.mInvest], ["opens", tt.mOpen]];
     const tabs = M.map(([k, lab]) => `<button class="${cmp.metric === k ? "on" : ""}" data-metric="${k}">${lab}</button>`).join("");
     const isOpen = cmp.metric === "opens";
-    let rows = malls.filter((m) => (!cmp.filter || m.status === cmp.filter || m.status === "reference") && (cmp.refs || m.status !== "reference"));
+    let rows = malls.filter((m) => (!cmp.filter || m.status === cmp.filter || m.status === "reference") && (cmp.existing || m.status !== "reference"));
     if (isOpen) rows = rows.filter((m) => m.status !== "reference");
     const has = rows.filter((m) => m[cmp.metric] != null), none = rows.filter((m) => m[cmp.metric] == null);
     has.sort((a, b) => isOpen ? a.opens - b.opens : b[cmp.metric] - a[cmp.metric]);
@@ -262,10 +280,11 @@
     }).join("");
     const missing = none.length ? `<p class="cnone">${tt.nofig}: ${none.map((m) => `<a href="#" data-mid="${m.mid}">${nm(m)}</a>`).join(", ")}</p>` : "";
     return `<div class="mcounts">${counts}</div>
+      <button class="extoggle${cmp.existing ? " on" : ""}" id="cmp-exist" style="--c:${C.existing}"><i class="dot"></i>${tt.exist(d.existingCount || 0)}<b>${cmp.existing ? tt.shown : tt.hidden}</b></button>
       <p class="chint">${tt.cmpHint}</p>
       <div class="cmp"><div class="seg ctabs">${tabs}</div>
         <div class="crows${isOpen ? " open" : ""}">${bars}</div>${missing}
-        ${isOpen ? "" : `<label class="chk"><input type="checkbox" id="cmp-refs" ${cmp.refs ? "checked" : ""}> ${tt.refs}</label>`}</div>`;
+</div>`;
   }
   function bindCompare(el, id) {
     el.querySelectorAll("[data-cf]").forEach((b) => b.onclick = () => {
@@ -273,7 +292,10 @@
       window.track("mall_filter", { status: cmp.filter || "all" });
     });
     el.querySelectorAll("[data-metric]").forEach((b) => b.onclick = () => { cmp.metric = b.dataset.metric; drawer(id); window.track("mall_compare", { metric: cmp.metric }); });
-    const refs = el.querySelector("#cmp-refs"); if (refs) refs.onchange = (e) => { cmp.refs = e.target.checked; drawer(id); };
+    el.querySelector("#cmp-exist").onclick = () => {
+      cmp.existing = !cmp.existing; localStorage.setItem("mallsExisting", cmp.existing ? "1" : "0");
+      applyMallFilter(); drawer(id); window.track("mall_existing", { shown: cmp.existing });
+    };
     el.querySelectorAll(".crow, .cnone a").forEach((r) => {
       r.onclick = (e) => { e.preventDefault(); focusMall(id, r.dataset.mid); };
       r.onmouseenter = () => highlight(r.dataset.mid); r.onmouseleave = () => highlight("");
