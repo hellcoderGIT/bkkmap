@@ -112,7 +112,7 @@
   // ---------- filtering ----------
   let byId = new Map();
   function filtered({ ignoreStatus = false, ignoreCat = false } = {}) {
-    const since = Date.now() - state.days * 864e5;
+    const since = META.generated * 1000 - state.days * 864e5;
     const q = state.q.trim().toLowerCase();
     return ALL.filter((t) =>
       t.created >= since &&
@@ -156,7 +156,8 @@
 
   function hist(rows) {
     const days = state.days === 1 ? 24 : state.days, unit = state.days === 1 ? 36e5 : 864e5;
-    const end = state.days === 1 ? Math.ceil(Date.now() / unit) * unit : bkkDayStart(Date.now()) + unit;
+    const ref = META.generated * 1000;
+    const end = state.days === 1 ? Math.ceil(ref / unit) * unit : bkkDayStart(ref) + unit;
     const bins = new Array(days).fill(0);
     for (const t of rows) { const i = days - 1 - Math.floor((end - 1 - t.created) / unit); if (i >= 0 && i < days) bins[i]++; }
     const max = Math.max(1, ...bins);
@@ -164,7 +165,7 @@
     $("#hist").innerHTML = bins.map((n, i) => `<div class="b" style="height:${(n / max) * 100}%" data-tip="${label(i)} · ${nf.format(n)} reports"></div>`).join("");
     let ax = $("#hist").nextElementSibling;
     if (!ax || !ax.classList.contains("hist-ax")) { ax = document.createElement("div"); ax.className = "hist-ax"; $("#hist").after(ax); }
-    ax.innerHTML = `<span>${label(0)}</span><span>peak ${nf.format(max)}</span><span>${state.days === 1 ? "now" : "today"}</span>`;
+    ax.innerHTML = `<span>${label(0)}</span><span>peak ${nf.format(max)}</span><span>${state.days === 1 ? fmtTime(new Date(ref)) : fmtDay(new Date(ref))}</span>`;
   }
   $("#hist").addEventListener("mousemove", (e) => { const b = e.target.closest(".b"); b ? showTip(e, b.dataset.tip) : hideTip(); });
   $("#hist").addEventListener("mouseleave", hideTip);

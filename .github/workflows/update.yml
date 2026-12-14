@@ -1,7 +1,7 @@
 name: Refresh data & deploy
 on:
   schedule:
-    - cron: "*/30 * * * *"   # every 30 min (GitHub may delay a few minutes)
+    - cron: "0 20 * * *"   # nightly, 03:00 Bangkok time
   push:
     branches: [main]
   workflow_dispatch:
