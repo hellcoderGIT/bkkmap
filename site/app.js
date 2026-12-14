@@ -108,8 +108,19 @@
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false }), "top-right");
   const mapReady = new Promise((r) => map.once("load", r));
+  const hooks = { lang: [], style: [], data: [] };
+  window.FixMap = {
+    map, hooks, esc: (x) => esc(x), dur: (x) => dur(x),
+    get lang() { return LANG; }, get theme() { return THEME; },
+    reports: () => ALL, catName: (k) => catName(k), CATS, STATUS,
+    setReportsDimmed(on) {
+      if (!map.getLayer("pts")) return;
+      map.setPaintProperty("pts", "circle-opacity", on ? 0.25 : ["match", ["get", "b"], "done", THEME === "light" ? 0.7 : 0.55, 0.92]);
+      map.setLayoutProperty("glow", "visibility", on ? "none" : "visible");
+    },
+  };
   // (re)apply our layers whenever the basemap style changes (theme switch)
-  map.on("style.load", () => { baseLabels = null; if (META) { setMapLanguage(); addLayers(); render(); } });
+  map.on("style.load", () => { baseLabels = null; if (META) { setMapLanguage(); addLayers(); render(); hooks.style.forEach((f) => f()); } });
   document.documentElement.dataset.theme = THEME;
   $("#theme").addEventListener("click", () => {
     THEME = THEME === "dark" ? "light" : "dark"; localStorage.setItem("theme", THEME);
@@ -156,6 +167,7 @@
     LANG = b.dataset.l; localStorage.setItem("lang", LANG);
     applyStaticText();
     if (META) { labelControls(); render(); setMapLanguage(); updatedLine(); }
+    hooks.lang.forEach((f) => f());
     if (popup && popup.isOpen() && popupTicket) { popupTicket._showOrig = null; popup.setHTML(card(popupTicket)); ensureTranslation(popupTicket); }
   });
 
@@ -178,6 +190,7 @@
       addLayers();
       render();
       $("#loading").classList.add("gone");
+      hooks.style.forEach((f) => f()); hooks.data.forEach((f) => f());
       openFromHash();
     })
     .catch((e) => { $("#loading-txt").textContent = L().loadFail + e.message; });
@@ -346,17 +359,43 @@
   }
 
   // ---------- on-demand translation (runs in the visitor's browser, one report at a time) ----------
-  const TR = new Map(), TR_PENDING = new Map();
+  const TR = new Map(), TR_PENDING = new Map(), TR_SRC = new Map();
+  // 1st choice: Google Translate's free web endpoint
+  function viaGoogle(text) {
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=th&tl=en&dt=t&q=" + encodeURIComponent(text);
+    return fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+      const en = (d[0] || []).map((x) => x && x[0]).filter(Boolean).join("").trim();
+      if (!en) throw new Error("empty");
+      return { text: en, src: "Google" };
+    });
+  }
+  // fallback: MyMemory (free, max ~500 chars per request → translate in chunks)
+  async function viaMyMemory(text) {
+    const chunks = [], parts = text.split(/(?<=[\n.!?。])|(?<=\s)/);
+    let cur = "";
+    for (const p of parts) {
+      if ((cur + p).length > 450 && cur) { chunks.push(cur); cur = ""; }
+      cur += p.length > 450 ? p.slice(0, 450) : p;
+    }
+    if (cur.trim()) chunks.push(cur);
+    const out = [];
+    for (const c of chunks.slice(0, 4)) {
+      const r = await fetch("https://api.mymemory.translated.net/get?langpair=th|en&q=" + encodeURIComponent(c));
+      const d = await r.json();
+      const en = d && d.responseStatus == 200 && d.responseData && d.responseData.translatedText;
+      if (!en || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(en)) throw new Error("mymemory");
+      out.push(en);
+    }
+    return { text: out.join(" ").replace(/\s+\n/g, "\n").trim(), src: "MyMemory" };
+  }
   try { for (const [k, v] of JSON.parse(sessionStorage.getItem("tr") || "[]")) TR.set(k, v); } catch (e) {}
   function translate(t) {
     if (TR.has(t.id)) return Promise.resolve(TR.get(t.id));
     if (TR_PENDING.has(t.id)) return TR_PENDING.get(t.id);
     const text = (t.descFull || t.desc || "").slice(0, 1500);
-    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=th&tl=en&dt=t&q=" + encodeURIComponent(text);
-    const p = fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
-      const en = (d[0] || []).map((x) => x && x[0]).filter(Boolean).join("").trim();
-      if (!en) throw new Error("empty");
-      TR.set(t.id, en);
+    const p = viaGoogle(text).catch(() => viaMyMemory(text)).then((res) => {
+      const en = res.text;
+      TR.set(t.id, en); TR_SRC.set(t.id, res.src);
       try { sessionStorage.setItem("tr", JSON.stringify([...TR].slice(-300))); } catch (e) {}
       return en;
     }).finally(() => TR_PENDING.delete(t.id));
@@ -431,7 +470,7 @@
           <span class="badge">${c[0]} ${esc(catName(t.cat))}</span>${t.star ? `<span class="stars" title="${t.star}/5">${"★".repeat(t.star)}</span>` : ""}</div>
         <div class="meta">${[LANG === "th" || t.liveState ? esc(t.liveState || t.state) + (t.liveState ? ` <span class="live">${l.live}</span>` : "") : "", esc(dist)].filter(Boolean).join(" · ")}</div>
         <div class="meta">${l.reportedAgo(l.ago(dur(Date.now() - t.created)), fmtDay(new Date(t.created)))}${extra.length ? " · " + extra.join(" · ") : ""}</div>
-        ${status}<div class="desc" lang="${en && tr ? "en" : "th"}">${esc(text)}</div>${en && tr ? `<div class="tr-note">${l.machine}</div>` : ""}
+        ${status}<div class="desc" lang="${en && tr ? "en" : "th"}">${esc(text)}</div>${en && tr ? `<div class="tr-note">${l.machine.replace("Google", TR_SRC.get(t.id) || "Google")}</div>` : ""}
         <div class="links">
           ${toggleLbl ? `<a href="#" data-act="lang">${toggleLbl}</a>` : ""}
           <a href="https://share.traffy.in.th/teamchadchart/${encodeURIComponent(t.id)}" target="_blank" rel="noopener">${l.openTraffy}</a>
