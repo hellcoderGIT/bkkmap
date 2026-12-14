@@ -2,16 +2,30 @@
   --plane:#0b0b0b; --surface:#191919; --surface-2:#232323; --line:#2e2e2e;
   --ink:#efefef; --ink-2:#9c9c9c;
   --s-new:#e24d8b; --s-progress:#d28e05; --s-done:#338ced; --s-other:#777;
-  --accent:#338ced;
+  --accent:#338ced; --panel:rgba(25,25,25,.92); --btn-on:#3a3a3a; --link:#7fb6f5; --tip:#000;
   font-family: Inter, "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--plane);color:var(--ink)}
 #map{position:fixed;inset:0}
-a{color:#7fb6f5}
+a{color:var(--link)}
+:root[data-theme=light]{
+  --plane:#f4f4f2; --surface:#ffffff; --surface-2:#f0f0ee; --line:#dedede;
+  --ink:#191919; --ink-2:#5f5f5f; --panel:rgba(255,255,255,.94); --btn-on:#ffffff; --link:#1f5fb8; --tip:#ffffff;
+}
+:root[data-theme=light] .seg button.on{box-shadow:0 1px 3px rgba(0,0,0,.15)}
+:root[data-theme=light] #panel{box-shadow:0 8px 28px rgba(0,0,0,.18)}
+:root[data-theme=light] .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:none}
+:root[data-theme=light] .hist .b{background:#b9b9b9}
+:root[data-theme=light] .hist .b:hover{background:#191919}
+:root[data-theme=light] .maplibregl-ctrl-attrib{background:rgba(255,255,255,.8)!important}
+:root[data-theme=light] #loading{background:rgba(244,244,242,.7)}
+:root[data-theme=light] .live{background:#e3eefc;color:#1f5fb8}
+.tip-sub{color:var(--ink-2)}
+.tr-note{font-size:11px;color:var(--ink-2);margin-top:6px}
 
 #panel{position:absolute;top:12px;left:12px;width:360px;max-height:calc(100% - 24px);overflow:auto;
-  background:rgba(25,25,25,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   border:1px solid var(--line);border-radius:14px;padding:16px 16px 12px;box-shadow:0 8px 32px rgba(0,0,0,.45);z-index:2}
 #panel header{display:flex;align-items:flex-start;justify-content:space-between}
 h1{font-size:20px;margin:0;letter-spacing:-.01em}
@@ -33,7 +47,7 @@ h2 .hint{text-transform:none;letter-spacing:0;font-weight:400;opacity:.7;margin-
 .ctl.row{display:flex;gap:8px}
 .seg{display:flex;background:var(--surface-2);border-radius:9px;padding:3px}
 .seg button{flex:1;background:none;border:0;color:var(--ink-2);padding:6px 0;border-radius:7px;cursor:pointer;font:inherit;font-size:13px}
-.seg button.on{background:#3a3a3a;color:var(--ink)}
+.seg button.on{background:var(--btn-on);color:var(--ink)}
 
 .status{display:flex;flex-direction:column;gap:4px}
 .st{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;padding:5px 6px;border-radius:7px;text-align:left}
@@ -60,7 +74,7 @@ select,input[type=search]{flex:1;min-width:0;background:var(--surface-2);border:
 
 footer{font-size:11px;color:var(--ink-2);line-height:1.5;border-top:1px solid var(--line);padding-top:10px}
 
-#tip{position:fixed;pointer-events:none;background:#000;color:var(--ink);font-size:12px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);display:none;z-index:10;max-width:260px}
+#tip{position:fixed;pointer-events:none;background:var(--tip);box-shadow:0 4px 14px rgba(0,0,0,.2);color:var(--ink);font-size:12px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);display:none;z-index:10;max-width:260px}
 #loading{position:fixed;inset:0;display:flex;gap:12px;align-items:center;justify-content:center;background:rgba(11,11,11,.7);z-index:5;font-size:14px;color:var(--ink-2)}
 #loading.gone{display:none}
 .spin{width:18px;height:18px;border:2px solid #444;border-top-color:var(--ink);border-radius:50%;animation:s 0.8s linear infinite}
@@ -79,7 +93,7 @@ footer{font-size:11px;color:var(--ink-2);line-height:1.5;border-top:1px solid va
 .card .meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;color:var(--ink-2);font-size:12px}
 .badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink);font-size:11.5px}
 .badge .dot{width:8px;height:8px;border-radius:50%}
-.card .desc{line-height:1.5;margin:6px 0 8px;white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto}
+.card .desc{line-height:1.5;margin:6px 0 8px;white-space:pre-wrap;word-break:break-word;max-height:130px;overflow:auto}
 .card .links{display:flex;gap:12px;font-size:12px}
 .card .stars{color:#d28e05}
 

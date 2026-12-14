@@ -2,10 +2,17 @@
    Data: data/tickets.json (nightly snapshot of the Traffy Fondue public API,
    with machine English translations); details refreshed live on click. */
 (() => {
+  // status colours, validated per surface (dark: on #191919, light: on white)
+  const PALETTE = {
+    dark:  { new: "#e24d8b", progress: "#d28e05", done: "#338ced", ring: "#191919", glow: "226,77,139" },
+    light: { new: "#d6336c", progress: "#c98500", done: "#1f6fd1", ring: "#ffffff", glow: "214,51,108" },
+  };
+  const STYLES = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/liberty" };
+  let THEME = localStorage.getItem("theme") || "light";
   const STATUS = {
-    new:      { color: "#e24d8b", icon: "○" },
-    progress: { color: "#d28e05", icon: "◐" },
-    done:     { color: "#338ced", icon: "✓" },
+    new:      { icon: "○", get color() { return PALETTE[THEME].new; } },
+    progress: { icon: "◐", get color() { return PALETTE[THEME].progress; } },
+    done:     { icon: "✓", get color() { return PALETTE[THEME].done; } },
   };
   const CATS = {
     sidewalk: ["🚶", "Sidewalk & obstruction", "ทางเท้า / กีดขวาง"],
@@ -49,13 +56,13 @@
       r1: "24 h", r7: "7 days", r30: "30 days", status: "Status", what: "What", hint: "tap to filter · double-tap to solo",
       allDistricts: "All 50 districts", search: "Search text / ticket id", perDay: "Reports per day", perHour: "Reports per hour",
       s_new: "Waiting", s_progress: "In progress", s_done: "Fixed",
-      footer: 'Data: <a href="https://publicapi.traffy.in.th/share/teamchadchart/search" target="_blank" rel="noopener">Traffy Fondue open API</a> (NECTEC / BMA). Map © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a>. English texts are machine-translated; categories are guessed from the text.',
+      footer: 'Data: <a href="https://publicapi.traffy.in.th/share/teamchadchart/search" target="_blank" rel="noopener">Traffy Fondue open API</a> (NECTEC / BMA). Map © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a>. Reports are translated on demand by Google Translate; categories are guessed from the text.',
       updated: (a, n) => `Updated ${a} · ${n} reports`, justNow: "just now",
       loading: "Loading reports…", loadFail: "Could not load data: ",
       reported: "Reported", after: "After", reportedAgo: (a, d) => `Reported ${a} (${d})`, fixedIn: (d) => `fixed in ${d}`,
       reopened: (n) => `reopened ${n}×`, district: (d) => `${d} district`, live: "live",
       showTh: "Show original (Thai)", showEn: "Show English", openTraffy: "Open on Traffy ↗", copy: "Copy link", copied: "Copied ✓",
-      noEn: "(no translation yet)", peak: "peak", nReports: (n) => `${n} reports`, ago: (d) => `${d} ago`,
+      translating: "Translating…", trFail: "Translation unavailable right now, showing the Thai original.", machine: "Machine translation (Google)", peak: "peak", nReports: (n) => `${n} reports`, ago: (d) => `${d} ago`,
       min: "min", h: "h", days: "days",
     },
     th: {
@@ -65,13 +72,13 @@
       r1: "24 ชม.", r7: "7 วัน", r30: "30 วัน", status: "สถานะ", what: "ประเภท", hint: "แตะเพื่อกรอง · แตะสองครั้งเพื่อดูเฉพาะ",
       allDistricts: "ทุกเขต (50 เขต)", search: "ค้นหาข้อความ / เลขเรื่อง", perDay: "จำนวนเรื่องต่อวัน", perHour: "จำนวนเรื่องต่อชั่วโมง",
       s_new: "รอรับเรื่อง", s_progress: "กำลังดำเนินการ", s_done: "เสร็จสิ้น",
-      footer: 'ข้อมูล: <a href="https://publicapi.traffy.in.th/share/teamchadchart/search" target="_blank" rel="noopener">Traffy Fondue open API</a> (NECTEC / กทม.) แผนที่ © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a> คำแปลภาษาอังกฤษแปลด้วยเครื่อง ประเภทจัดอัตโนมัติจากข้อความ',
+      footer: 'ข้อมูล: <a href="https://publicapi.traffy.in.th/share/teamchadchart/search" target="_blank" rel="noopener">Traffy Fondue open API</a> (NECTEC / กทม.) แผนที่ © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a> คำแปลภาษาอังกฤษแปลอัตโนมัติเมื่อเปิดดู ประเภทจัดอัตโนมัติจากข้อความ',
       updated: (a, n) => `อัปเดต ${a} · ${n} เรื่อง`, justNow: "เมื่อสักครู่",
       loading: "กำลังโหลด…", loadFail: "โหลดข้อมูลไม่สำเร็จ: ",
       reported: "ก่อนแก้ไข", after: "หลังแก้ไข", reportedAgo: (a, d) => `แจ้งเมื่อ ${a} (${d})`, fixedIn: (d) => `แก้ไขใน ${d}`,
       reopened: (n) => `เปิดเรื่องใหม่ ${n} ครั้ง`, district: (d) => `เขต${d}`, live: "ล่าสุด",
       showTh: "แสดงต้นฉบับ (ไทย)", showEn: "แสดงภาษาอังกฤษ", openTraffy: "ดูใน Traffy ↗", copy: "คัดลอกลิงก์", copied: "คัดลอกแล้ว ✓",
-      noEn: "(ยังไม่มีคำแปล)", peak: "สูงสุด", nReports: (n) => `${n} เรื่อง`, ago: (d) => `${d}ที่แล้ว`,
+      translating: "กำลังแปล…", trFail: "แปลไม่ได้ในขณะนี้ แสดงต้นฉบับภาษาไทย", machine: "แปลอัตโนมัติ (Google)", peak: "สูงสุด", nReports: (n) => `${n} เรื่อง`, ago: (d) => `${d}ที่แล้ว`,
       min: "นาที", h: "ชม.", days: "วัน",
     },
   };
@@ -91,7 +98,7 @@
   // ---------- map ----------
   const map = new maplibregl.Map({
     container: "map",
-    style: "https://tiles.openfreemap.org/styles/dark",
+    style: STYLES[THEME],
     center: [100.55, 13.76], zoom: 10.6, minZoom: 8, maxZoom: 19,
     maxBounds: [[99.6, 13.2], [101.5, 14.4]],
     attributionControl: { compact: true },
@@ -100,7 +107,26 @@
   if (innerWidth > 640) map.setPadding({ left: 380, top: 0, right: 0, bottom: 0 });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false }), "top-right");
-  const mapReady = new Promise((r) => map.on("load", r));
+  const mapReady = new Promise((r) => map.once("load", r));
+  // (re)apply our layers whenever the basemap style changes (theme switch)
+  map.on("style.load", () => { baseLabels = null; if (META) { setMapLanguage(); addLayers(); render(); } });
+  document.documentElement.dataset.theme = THEME;
+  $("#theme").addEventListener("click", () => {
+    THEME = THEME === "dark" ? "light" : "dark"; localStorage.setItem("theme", THEME);
+    document.documentElement.dataset.theme = THEME;
+    themeButton();
+    if (META) { buildStatusColors(); }
+    map.setStyle(STYLES[THEME]);
+    if (popup && popup.isOpen() && popupTicket) popup.setHTML(card(popupTicket));
+  });
+  function themeButton() { $("#theme").textContent = THEME === "dark" ? "☀️" : "🌙"; $("#theme").title = THEME === "dark" ? "Light map" : "Dark map"; }
+  themeButton();
+  function buildStatusColors() {
+    document.querySelectorAll(".st").forEach((b) => {
+      b.querySelector(".dot").style.background = STATUS[b.dataset.k].color;
+      b.querySelector(".bar i").style.background = STATUS[b.dataset.k].color;
+    });
+  }
 
   // basemap place labels in the chosen language
   let baseLabels = null;
@@ -130,7 +156,7 @@
     LANG = b.dataset.l; localStorage.setItem("lang", LANG);
     applyStaticText();
     if (META) { labelControls(); render(); setMapLanguage(); updatedLine(); }
-    if (popup && popup.isOpen() && popupTicket) { popupTicket._showOrig = null; popup.setHTML(card(popupTicket)); }
+    if (popup && popup.isOpen() && popupTicket) { popupTicket._showOrig = null; popup.setHTML(card(popupTicket)); ensureTranslation(popupTicket); }
   });
 
   // ---------- data ----------
@@ -142,9 +168,9 @@
       ALL = d.rows.map((r) => ({
         id: r[F.id], lon: r[F.lon], lat: r[F.lat], created: r[F.created] * 60000, updated: r[F.updated] * 60000,
         bucket: r[F.bucket], state: r[F.state], cat: CATS[r[F.cat]] ? r[F.cat] : "other", district: r[F.district],
-        desc: r[F.desc], en: F.en != null ? r[F.en] : "", photo: r[F.photo], after: r[F.after], star: r[F.star], reopen: r[F.reopen],
+        desc: r[F.desc], photo: r[F.photo], after: r[F.after], star: r[F.star], reopen: r[F.reopen],
       })).filter((t) => STATUS[t.bucket]);
-      for (const t of ALL) t.search = [t.id, t.desc, t.en, t.district, DIST[t.district] || ""].join(" ").toLowerCase();
+      for (const t of ALL) t.search = [t.id, t.desc, t.district, DIST[t.district] || ""].join(" ").toLowerCase();
       buildControls();
       updatedLine();
       await mapReady;
@@ -162,7 +188,10 @@
     $("#updated").textContent = L().updated(a, nf.format(ALL.length));
   }
 
+  let handlersBound = false;
   function addLayers() {
+    if (map.getSource("t")) return;
+    const P = PALETTE[THEME];
     map.addSource("t", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({
       id: "glow", type: "heatmap", source: "t", maxzoom: 14,
@@ -173,26 +202,28 @@
         "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 9, 0.6, 13, 1.2],
         "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.55, 13.5, 0.15, 14, 0],
         "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"],
-          0, "rgba(226,77,139,0)", 0.3, "rgba(226,77,139,0.18)", 0.7, "rgba(226,77,139,0.35)", 1, "rgba(255,160,200,0.5)"],
+          0, `rgba(${P.glow},0)`, 0.3, `rgba(${P.glow},0.16)`, 0.7, `rgba(${P.glow},0.3)`, 1, `rgba(${P.glow},0.45)`],
       },
     });
     map.addLayer({
       id: "pts", type: "circle", source: "t",
       layout: { "circle-sort-key": ["match", ["get", "b"], "done", 0, "progress", 1, 2] },
       paint: {
-        "circle-color": ["match", ["get", "b"], "new", STATUS.new.color, "progress", STATUS.progress.color, STATUS.done.color],
+        "circle-color": ["match", ["get", "b"], "new", P.new, "progress", P.progress, P.done],
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.6, 12, 3, 15, 6, 18, 10],
-        "circle-opacity": ["match", ["get", "b"], "done", 0.55, 0.92],
-        "circle-stroke-color": "#191919",
-        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 0, 13, 1.5],
+        "circle-opacity": ["match", ["get", "b"], "done", THEME === "light" ? 0.7 : 0.55, 0.92],
+        "circle-stroke-color": P.ring,
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, THEME === "light" ? 0.5 : 0, 13, 1.5],
       },
     });
+    if (handlersBound) return;
+    handlersBound = true;
     map.on("mouseenter", "pts", () => (map.getCanvas().style.cursor = "pointer"));
     map.on("mouseleave", "pts", () => { map.getCanvas().style.cursor = ""; hideTip(); });
     map.on("mousemove", "pts", (e) => {
       const t = byId.get(e.features[0].properties.id); if (!t) return;
-      const text = LANG === "en" && t.en ? t.en : t.desc;
-      showTip(e.originalEvent, `${CATS[t.cat][0]} <b>${esc(catName(t.cat))}</b> · <span style="color:${STATUS[t.bucket].color}">${STATUS[t.bucket].icon}</span> ${stName(t.bucket)}<br><span style="color:#9c9c9c">${esc(text.slice(0, 90))}${text.length > 90 ? "…" : ""}</span>`);
+      const text = LANG === "th" ? t.desc : (TR.get(t.id) || "");
+      showTip(e.originalEvent, `${CATS[t.cat][0]} <b>${esc(catName(t.cat))}</b> · <span style="color:${STATUS[t.bucket].color}">${STATUS[t.bucket].icon}</span> ${stName(t.bucket)}${text ? `<br><span class="tip-sub">${esc(text.slice(0, 90))}${text.length > 90 ? "…" : ""}</span>` : ""}`);
     });
     map.on("click", "pts", (e) => { hideTip(); openTicket(byId.get(e.features[0].properties.id)); });
   }
@@ -314,6 +345,32 @@
     if (set.has(k)) { set.delete(k); if (!set.size) all.forEach((x) => set.add(x)); } else set.add(k);
   }
 
+  // ---------- on-demand translation (runs in the visitor's browser, one report at a time) ----------
+  const TR = new Map(), TR_PENDING = new Map();
+  try { for (const [k, v] of JSON.parse(sessionStorage.getItem("tr") || "[]")) TR.set(k, v); } catch (e) {}
+  function translate(t) {
+    if (TR.has(t.id)) return Promise.resolve(TR.get(t.id));
+    if (TR_PENDING.has(t.id)) return TR_PENDING.get(t.id);
+    const text = (t.descFull || t.desc || "").slice(0, 1500);
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=th&tl=en&dt=t&q=" + encodeURIComponent(text);
+    const p = fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+      const en = (d[0] || []).map((x) => x && x[0]).filter(Boolean).join("").trim();
+      if (!en) throw new Error("empty");
+      TR.set(t.id, en);
+      try { sessionStorage.setItem("tr", JSON.stringify([...TR].slice(-300))); } catch (e) {}
+      return en;
+    }).finally(() => TR_PENDING.delete(t.id));
+    TR_PENDING.set(t.id, p);
+    return p;
+  }
+  function wantEnglish(t) { return t._showOrig == null ? LANG === "en" : !t._showOrig; }
+  function ensureTranslation(t) {
+    if (!wantEnglish(t) || TR.has(t.id) || t._trFail) return;
+    translate(t).catch(() => { t._trFail = true; }).finally(() => {
+      if (popup && popup.isOpen() && popupTicket === t) { popup.setHTML(card(t)); fitPopup(); }
+    });
+  }
+
   // ---------- ticket card ----------
   function photoUrl(p) { return !p ? "" : p.startsWith("http") ? p : META.photoPrefix + p; }
   function fullPhoto(p) { return photoUrl(p).replace("/thumb_", "/"); }
@@ -325,36 +382,56 @@
     popupTicket = t;
     popup = new maplibregl.Popup({ maxWidth: "none", offset: 10, focusAfterOpen: false })
       .setLngLat([t.lon, t.lat]).setHTML(card(t)).addTo(map);
+    fitPopup();
+    ensureTranslation(t);
     popup.on("close", () => { history.replaceState(null, "", location.pathname); popupTicket = null; });
     // refresh with live data (full Thai text, current status, after photo)
     fetch(`${API}?keyword=${encodeURIComponent(t.id)}&limit=1`).then((r) => r.json()).then((d) => {
       const x = (d.results || []).find((r) => r.ticket_id === t.id); if (!x) return;
-      if (x.description) t.descFull = x.description;
+      if (x.description && x.description !== t.desc && x.description.length > (t.desc || "").length) {
+        t.descFull = x.description;
+        if (TR.has(t.id) && (t.desc || "").length >= 160) { TR.delete(t.id); ensureTranslation(t); }  // snapshot text was truncated
+      }
       if (x.state && x.state !== t.state) t.liveState = x.state;
       if (x.after_photo && !t.after) t.after = x.after_photo;
-      if (popup.isOpen() && popupTicket === t) popup.setHTML(card(t));
+      if (popup.isOpen() && popupTicket === t) { popup.setHTML(card(t)); fitPopup(); }
     }).catch(() => {});
+  }
+
+  // pan the map so the whole card is visible
+  function fitPopup() {
+    requestAnimationFrame(() => {
+      if (!popup || !popup.isOpen()) return;
+      const r = popup.getElement().getBoundingClientRect(), m = 12;
+      const left = innerWidth > 640 ? 384 : m, bottom = innerWidth > 640 ? innerHeight - m : innerHeight * 0.45;
+      let dx = 0, dy = 0;
+      if (r.bottom > bottom) dy = r.bottom - bottom; else if (r.top < m) dy = r.top - m;
+      if (r.right > innerWidth - m - 50) dx = r.right - innerWidth + m + 50; else if (r.left < left) dx = r.left - left;
+      if (dx || dy) map.panBy([dx, dy], { duration: 300 });
+    });
   }
 
   function card(t) {
     const s = STATUS[t.bucket], c = CATS[t.cat], l = L();
     const ph = t.photo ? `<a href="${esc(fullPhoto(t.photo))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(t.photo))}" alt="" loading="lazy"><span class="lbl">${l.reported}</span></a>` : "";
     const af = t.after ? `<a href="${esc(fullPhoto(t.after))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(t.after))}" alt="" loading="lazy"><span class="lbl">${l.after}</span></a>` : "";
-    const showOrig = t._showOrig ?? (LANG === "th" || !t.en);
+    const en = wantEnglish(t);
     const th = t.descFull || t.desc;
-    const text = showOrig ? th : t.en;
+    const tr = TR.get(t.id);
+    const text = !en ? th : tr || (t._trFail ? th : "");
+    const status = en && !tr ? (t._trFail ? `<div class="tr-note">${l.trFail}</div>` : `<div class="tr-note">${l.translating}</div>`) : "";
     const extra = [];
     if (t.bucket === "done") extra.push(l.fixedIn(dur(t.updated - t.created)));
     if (t.reopen) extra.push(l.reopened(t.reopen));
     const dist = t.district ? l.district(distName(t.district)) : "";
-    const toggleLbl = showOrig ? (t.en ? l.showEn : "") : l.showTh;
+    const toggleLbl = en && tr ? l.showTh : en && !t._trFail ? "" : l.showEn;
     return `<div class="card">${ph || af ? `<div class="photos">${ph}${af}</div>` : ""}
       <div class="body">
         <div class="meta"><span class="badge"><span class="dot" style="background:${s.color}"></span>${s.icon} ${stName(t.bucket)}</span>
           <span class="badge">${c[0]} ${esc(catName(t.cat))}</span>${t.star ? `<span class="stars" title="${t.star}/5">${"★".repeat(t.star)}</span>` : ""}</div>
         <div class="meta">${[LANG === "th" || t.liveState ? esc(t.liveState || t.state) + (t.liveState ? ` <span class="live">${l.live}</span>` : "") : "", esc(dist)].filter(Boolean).join(" · ")}</div>
         <div class="meta">${l.reportedAgo(l.ago(dur(Date.now() - t.created)), fmtDay(new Date(t.created)))}${extra.length ? " · " + extra.join(" · ") : ""}</div>
-        <div class="desc" lang="${showOrig ? "th" : "en"}">${esc(text)}</div>
+        ${status}<div class="desc" lang="${en && tr ? "en" : "th"}">${esc(text)}</div>${en && tr ? `<div class="tr-note">${l.machine}</div>` : ""}
         <div class="links">
           ${toggleLbl ? `<a href="#" data-act="lang">${toggleLbl}</a>` : ""}
           <a href="https://share.traffy.in.th/teamchadchart/${encodeURIComponent(t.id)}" target="_blank" rel="noopener">${l.openTraffy}</a>
@@ -366,7 +443,10 @@
     const a = e.target.closest(".card a[data-act]"); if (!a || !popupTicket) return;
     e.preventDefault();
     if (a.dataset.act === "lang") {
-      const t = popupTicket; t._showOrig = !(t._showOrig ?? (LANG === "th" || !t.en)); popup.setHTML(card(t));
+      const t = popupTicket;
+      if (wantEnglish(t) && !TR.has(t.id)) t._showOrig = false;   // failed before: retry
+      else t._showOrig = wantEnglish(t);
+      t._trFail = false; popup.setHTML(card(t)); ensureTranslation(t); fitPopup();
     } else if (a.dataset.act === "copy") {
       navigator.clipboard && navigator.clipboard.writeText(location.href);
       a.textContent = L().copied;

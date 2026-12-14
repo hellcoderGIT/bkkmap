@@ -81,7 +81,7 @@ def epoch_min(ts):
 
 def main():
     start = (datetime.now(timezone.utc) - timedelta(days=DAYS)).strftime("%Y-%m-%d")
-    rows, seen, offset, full = [], set(), 0, {}
+    rows, seen, offset = [], set(), 0
     total = None
     while True:
         d = get({"start": start, "limit": 1000, "offset": offset})
@@ -99,7 +99,6 @@ def main():
             if not (99.5 < lon < 101.5 and 13.0 < lat < 14.5):
                 continue
             desc = (t.get("description") or "").strip()
-            full[tid] = desc[:600]
             addr = t.get("address") or ""
             m = re.search(r"เขต\s*([^\s,\u200b]+)", addr)
             rows.append([
@@ -121,7 +120,6 @@ def main():
         "fields": ["id", "lon", "lat", "created", "updated", "bucket", "state", "cat",
                    "district", "desc", "photo", "after", "star", "reopen", "org"],
         "rows": rows,
-        "_full": full,  # consumed (and removed) by translate.py
     }
     os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
     tmp = OUT + ".tmp"
